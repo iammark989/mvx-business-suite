@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\InventoryStockController;
 use App\Http\Controllers\Admin\ItemController;
 use App\Http\Controllers\Admin\PriceTypeController;
 use App\Http\Controllers\Admin\SupplierController;
@@ -234,54 +235,58 @@ Route::middleware(['auth', 'verified'])
                 ->middleware('can:price-types.manage-status')
                 ->name('price-types.update-status');
 
-        // Tax Configuration Management
-        Route::get('/tax-configurations', [TaxConfigurationController::class, 'index'])
-            ->middleware('can:tax-configurations.view')
-            ->name('tax-configurations.index');
+            // Tax Configuration Management
+            Route::get('/tax-configurations', [TaxConfigurationController::class, 'index'])
+                ->middleware('can:tax-configurations.view')
+                ->name('tax-configurations.index');
 
-        Route::get('/tax-configurations/create', [TaxConfigurationController::class, 'create'])
-            ->middleware('can:tax-configurations.create')
-            ->name('tax-configurations.create');
+            Route::get('/tax-configurations/create', [TaxConfigurationController::class, 'create'])
+                ->middleware('can:tax-configurations.create')
+                ->name('tax-configurations.create');
 
-        Route::post('/tax-configurations', [TaxConfigurationController::class, 'store'])
-            ->middleware('can:tax-configurations.create')
-            ->name('tax-configurations.store');
+            Route::post('/tax-configurations', [TaxConfigurationController::class, 'store'])
+                ->middleware('can:tax-configurations.create')
+                ->name('tax-configurations.store');
 
-        Route::get('/tax-configurations/{taxConfiguration}/edit', [TaxConfigurationController::class, 'edit'])
-            ->middleware('can:tax-configurations.update')
-            ->name('tax-configurations.edit');
+            Route::get('/tax-configurations/{taxConfiguration}/edit', [TaxConfigurationController::class, 'edit'])
+                ->middleware('can:tax-configurations.update')
+                ->name('tax-configurations.edit');
 
-        Route::put('/tax-configurations/{taxConfiguration}', [TaxConfigurationController::class, 'update'])
-            ->middleware('can:tax-configurations.update')
-            ->name('tax-configurations.update');
+            Route::put('/tax-configurations/{taxConfiguration}', [TaxConfigurationController::class, 'update'])
+                ->middleware('can:tax-configurations.update')
+                ->name('tax-configurations.update');
 
-        Route::patch('/tax-configurations/{taxConfiguration}/status', [TaxConfigurationController::class, 'updateStatus'])
-            ->middleware('can:tax-configurations.manage-status')
-            ->name('tax-configurations.update-status');
+            Route::patch('/tax-configurations/{taxConfiguration}/status', [TaxConfigurationController::class, 'updateStatus'])
+                ->middleware('can:tax-configurations.manage-status')
+                ->name('tax-configurations.update-status');
 
-        // Item Master Management
-        Route::get('/items', [ItemController::class, 'index'])
-            ->middleware('can:items.view')
-            ->name('items.index');
+            // Item Master Management
+            Route::get('/items', [ItemController::class, 'index'])
+                ->middleware('can:items.view')
+                ->name('items.index');
 
-        Route::get('/items/create', [ItemController::class, 'create'])
-            ->middleware('can:items.create')
-            ->name('items.create');
+            Route::get('/items/create', [ItemController::class, 'create'])
+                ->middleware('can:items.create')
+                ->name('items.create');
 
-        Route::post('/items', [ItemController::class, 'store'])
-            ->middleware('can:items.create')
-            ->name('items.store');
+            Route::post('/items', [ItemController::class, 'store'])
+                ->middleware('can:items.create')
+                ->name('items.store');
 
-        Route::get('/items/{item}/edit', [ItemController::class, 'edit'])
-            ->middleware('can:items.update')
-            ->name('items.edit');
+            Route::get('/items/{item}/edit', [ItemController::class, 'edit'])
+                ->middleware('can:items.update')
+                ->name('items.edit');
 
-        Route::put('/items/{item}', [ItemController::class, 'update'])
-            ->middleware('can:items.update')
-            ->name('items.update');
+            Route::put('/items/{item}', [ItemController::class, 'update'])
+                ->middleware('can:items.update')
+                ->name('items.update');
 
-        Route::patch('/items/{item}/status', [ItemController::class, 'updateStatus'])
-            ->middleware('can:items.manage-status')
-            ->name('items.update-status');
-    
+            Route::patch('/items/{item}/status', [ItemController::class, 'updateStatus'])
+                ->middleware('can:items.manage-status')
+                ->name('items.update-status');
+        
+            // Inventory Stock Management
+            Route::get('/inventory/stocks', [InventoryStockController::class, 'index'])
+                ->middleware('can:inventory.view')
+                ->name('inventory.stocks.index');
     });

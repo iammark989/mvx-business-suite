@@ -55,6 +55,10 @@ class InventoryService
 
         $quantityInScaled = $this->toScaledQuantity($quantity);
 
+        $normalizedQuantity = $this->fromScaledQuantity(
+            $quantityInScaled
+        );
+
         if ($quantityInScaled <= 0) {
             throw ValidationException::withMessages([
                 'quantity' => 'The movement quantity must be greater than zero.',
@@ -72,6 +76,7 @@ class InventoryService
             $createdBy,
             $remarks,
             $transactionDate,
+            $normalizedQuantity,
         ) {
             // Lock the item to serialize movements for this item,
             // including when its stock record does not exist yet.
@@ -133,11 +138,12 @@ class InventoryService
                 'transaction_type' => $transactionType,
                 'reference_number' => $referenceNumber,
                 'quantity_in' => $direction === 'IN'
-                    ? $quantity
-                    : 0,
+                    ? $normalizedQuantity
+                    : '0.0000',
+
                 'quantity_out' => $direction === 'OUT'
-                    ? $quantity
-                    : 0,
+                    ? $normalizedQuantity
+                    : '0.0000',
                 'balance_after' => $this->fromScaledQuantity($newBalance),
                 'transaction_date' => $transactionDate
                     ? Carbon::parse($transactionDate)

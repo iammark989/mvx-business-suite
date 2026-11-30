@@ -165,6 +165,10 @@ export default function Index({
                                     <th className="px-4 py-3 text-right font-medium">
                                         Available Stock
                                     </th>
+
+                                    <th className="px-4 py-3 text-center font-medium">
+                                        Action
+                                    </th>
                                 </tr>
                             </thead>
 
@@ -226,6 +230,15 @@ export default function Index({
                                                     {stock.selling_uom_code}
                                                 </span>
                                             </td>
+
+                                            <td className="whitespace-nowrap px-4 py-3 text-center">
+                                                <Link
+                                                    href={`/admin/inventory/stocks/${stock.item_id}/${stock.warehouse_id}`}
+                                                    className="text-sm font-medium text-primary hover:underline"
+                                                >
+                                                    View Details
+                                                </Link>
+                                            </td>
                                         </tr>
                                     );
                                 })}
@@ -233,7 +246,7 @@ export default function Index({
                                 {stocks.data.length === 0 && (
                                     <tr>
                                         <td
-                                            colSpan={5}
+                                            colSpan={6}
                                             className="px-4 py-10 text-center text-muted-foreground"
                                         >
                                             No inventory stock records found.

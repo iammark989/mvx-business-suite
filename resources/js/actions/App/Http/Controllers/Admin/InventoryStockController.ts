@@ -1,7 +1,7 @@
-import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../../../wayfinder'
+import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Admin\InventoryStockController::index
- * @see app/Http/Controllers/Admin/InventoryStockController.php:14
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:16
  * @route '/admin/inventory/stocks'
  */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\InventoryStockController::index
- * @see app/Http/Controllers/Admin/InventoryStockController.php:14
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:16
  * @route '/admin/inventory/stocks'
  */
 index.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Admin\InventoryStockController::index
- * @see app/Http/Controllers/Admin/InventoryStockController.php:14
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:16
  * @route '/admin/inventory/stocks'
  */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -34,7 +34,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\Admin\InventoryStockController::index
- * @see app/Http/Controllers/Admin/InventoryStockController.php:14
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:16
  * @route '/admin/inventory/stocks'
  */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -44,7 +44,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\Admin\InventoryStockController::index
- * @see app/Http/Controllers/Admin/InventoryStockController.php:14
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:16
  * @route '/admin/inventory/stocks'
  */
     const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -54,7 +54,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\Admin\InventoryStockController::index
- * @see app/Http/Controllers/Admin/InventoryStockController.php:14
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:16
  * @route '/admin/inventory/stocks'
  */
         indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -63,7 +63,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\Admin\InventoryStockController::index
- * @see app/Http/Controllers/Admin/InventoryStockController.php:14
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:16
  * @route '/admin/inventory/stocks'
  */
         indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -77,6 +77,105 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
     
     index.form = indexForm
-const InventoryStockController = { index }
+/**
+* @see \App\Http\Controllers\Admin\InventoryStockController::show
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:95
+ * @route '/admin/inventory/stocks/{item}/{warehouse}'
+ */
+export const show = (args: { item: number | { id: number }, warehouse: number | { id: number } } | [item: number | { id: number }, warehouse: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: show.url(args, options),
+    method: 'get',
+})
+
+show.definition = {
+    methods: ["get","head"],
+    url: '/admin/inventory/stocks/{item}/{warehouse}',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\Admin\InventoryStockController::show
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:95
+ * @route '/admin/inventory/stocks/{item}/{warehouse}'
+ */
+show.url = (args: { item: number | { id: number }, warehouse: number | { id: number } } | [item: number | { id: number }, warehouse: number | { id: number } ], options?: RouteQueryOptions) => {
+    if (Array.isArray(args)) {
+        args = {
+                    item: args[0],
+                    warehouse: args[1],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        item: typeof args.item === 'object'
+                ? args.item.id
+                : args.item,
+                                warehouse: typeof args.warehouse === 'object'
+                ? args.warehouse.id
+                : args.warehouse,
+                }
+
+    return show.definition.url
+            .replace('{item}', parsedArgs.item.toString())
+            .replace('{warehouse}', parsedArgs.warehouse.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Admin\InventoryStockController::show
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:95
+ * @route '/admin/inventory/stocks/{item}/{warehouse}'
+ */
+show.get = (args: { item: number | { id: number }, warehouse: number | { id: number } } | [item: number | { id: number }, warehouse: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: show.url(args, options),
+    method: 'get',
+})
+/**
+* @see \App\Http\Controllers\Admin\InventoryStockController::show
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:95
+ * @route '/admin/inventory/stocks/{item}/{warehouse}'
+ */
+show.head = (args: { item: number | { id: number }, warehouse: number | { id: number } } | [item: number | { id: number }, warehouse: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: show.url(args, options),
+    method: 'head',
+})
+
+    /**
+* @see \App\Http\Controllers\Admin\InventoryStockController::show
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:95
+ * @route '/admin/inventory/stocks/{item}/{warehouse}'
+ */
+    const showForm = (args: { item: number | { id: number }, warehouse: number | { id: number } } | [item: number | { id: number }, warehouse: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: show.url(args, options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Admin\InventoryStockController::show
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:95
+ * @route '/admin/inventory/stocks/{item}/{warehouse}'
+ */
+        showForm.get = (args: { item: number | { id: number }, warehouse: number | { id: number } } | [item: number | { id: number }, warehouse: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: show.url(args, options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Admin\InventoryStockController::show
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:95
+ * @route '/admin/inventory/stocks/{item}/{warehouse}'
+ */
+        showForm.head = (args: { item: number | { id: number }, warehouse: number | { id: number } } | [item: number | { id: number }, warehouse: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: show.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    show.form = showForm
+const InventoryStockController = { index, show }
 
 export default InventoryStockController

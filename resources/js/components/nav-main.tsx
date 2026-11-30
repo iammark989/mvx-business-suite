@@ -12,6 +12,7 @@ import {
     Users,
     Warehouse,
     SlidersHorizontal,
+    ClipboardList,
 } from 'lucide-react';
 
 import {
@@ -41,8 +42,15 @@ export function NavMain() {
     // Dashboard
     const canViewDashboard = auth.permissions.includes('dashboard.view');
 
+    // Item Master
+    const canViewItems = auth.permissions.includes('items.view');
+
     // Inventory
     const canViewWarehouses = auth.permissions.includes('warehouses.view');
+    const canViewInventoryStocks = auth.permissions.includes('inventory.view');
+    const canViewOpeningInventories = auth.permissions.includes(
+        'opening-inventories.view',
+    );
 
     // Business Setup
     const canViewUoms = auth.permissions.includes('uoms.view');
@@ -57,15 +65,20 @@ export function NavMain() {
 
     // Active navigation states
     const isUsersSectionActive = isCurrentOrParentUrl(users.index());
-    const isWarehousesSectionActive = isCurrentOrParentUrl('/admin/warehouses');
     const isUomsSectionActive = isCurrentOrParentUrl('/admin/uoms');
     const isCategoriesSectionActive = isCurrentOrParentUrl('/admin/categories');
     const isSuppliersSectionActive = isCurrentOrParentUrl('/admin/suppliers');
     const isBrandsSectionActive = isCurrentOrParentUrl('/admin/brands');
     const isPriceTypesSectionActive = isCurrentOrParentUrl('/admin/price-types');
     const isTaxConfigurationsSectionActive = isCurrentOrParentUrl('/admin/tax-configurations',);
+    const isItemsSectionActive = isCurrentOrParentUrl('/admin/items');
 
-    const isInventorySectionActive = isWarehousesSectionActive;
+    const isWarehousesSectionActive = isCurrentOrParentUrl('/admin/warehouses');
+    const isInventoryStocksSectionActive = isCurrentOrParentUrl('/admin/inventory/stocks',);
+    const isOpeningInventoriesSectionActive = isCurrentOrParentUrl('/admin/inventory/opening-inventories',);
+    const isInventorySectionActive = isWarehousesSectionActive || isInventoryStocksSectionActive || isOpeningInventoriesSectionActive;
+    
+    
 
     const isBusinessSetupSectionActive =
         isUomsSectionActive ||
@@ -128,10 +141,31 @@ export function NavMain() {
             )}
 
             {/* Item Master */}
-            {/* Will be added when Item Master permissions and routes are implemented. */}
+            {canViewItems && (
+                <SidebarGroup className="px-2 py-0">
+                    <SidebarMenu>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton
+                                asChild
+                                isActive={isItemsSectionActive}
+                                tooltip="Item Master"
+                            >
+                                <Link href="/admin/items" prefetch>
+                                    <Package />
+                                    <span>Item Master</span>
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </SidebarMenu>
+                </SidebarGroup>
+            )}
 
             {/* Inventory */}
-            {canViewWarehouses && (
+            {(
+                canViewWarehouses ||
+                canViewInventoryStocks ||
+                canViewOpeningInventories
+            ) && (
                 <SidebarGroup className="px-2 py-0">
                     <Collapsible
                         open={inventoryOpen}
@@ -171,7 +205,43 @@ export function NavMain() {
                                                 </Link>
                                             </SidebarMenuSubButton>
                                         </SidebarMenuSubItem>
+
+                                        {canViewInventoryStocks && (
+                                            <SidebarMenuSubItem>
+                                                <SidebarMenuSubButton
+                                                    asChild
+                                                    isActive={isInventoryStocksSectionActive}
+                                                >
+                                                    <Link
+                                                        href="/admin/inventory/stocks"
+                                                        prefetch
+                                                    >
+                                                        <Package />
+                                                        <span>Stock Management</span>
+                                                    </Link>
+                                                </SidebarMenuSubButton>
+                                            </SidebarMenuSubItem>
+                                        )}
+
+                                         {canViewOpeningInventories && (
+                                        <SidebarMenuSubItem>
+                                            <SidebarMenuSubButton
+                                                asChild
+                                                isActive={isOpeningInventoriesSectionActive}
+                                            >
+                                                <Link
+                                                    href="/admin/inventory/opening-inventories"
+                                                    prefetch
+                                                >
+                                                    <ClipboardList />
+                                                    <span>Opening Inventory</span>
+                                                </Link>
+                                            </SidebarMenuSubButton>
+                                        </SidebarMenuSubItem>
+                                    )}
                                     </SidebarMenuSub>
+
+                                   
                                 </CollapsibleContent>
                             </SidebarMenuItem>
                         </SidebarMenu>

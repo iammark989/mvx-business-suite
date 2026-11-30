@@ -92,7 +92,15 @@ class HandleInertiaRequests extends Middleware
 
                         'purchase-orders.view',
                         'goods-receipts.view',
+                        
+                        // Inventory
                         'inventory.view',
+                        'inventory.adjust',
+                        'inventory.transfer',
+
+                        // Opening Inventory
+                        'opening-inventories.view',
+                        'opening-inventories.create',
 
                         // Items
                         'items.view',

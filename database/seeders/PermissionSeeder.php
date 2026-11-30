@@ -110,6 +110,10 @@ class PermissionSeeder extends Seeder
             'inventory.adjust',
             'inventory.transfer',
 
+            // Opening Inventory
+            'opening-inventories.view',
+            'opening-inventories.create',
+
             // Sales Orders
             'sales-orders.view',
             'sales-orders.create',
@@ -227,10 +231,14 @@ class PermissionSeeder extends Seeder
                 'goods-receipts.create',
                 'goods-receipts.finalize',
 
+                // Inventory
                 'inventory.view',
                 'inventory.adjust',
                 'inventory.transfer',
 
+                // Opening Inventory
+                'opening-inventories.view',
+                'opening-inventories.create',
                 'sales-orders.view',
                 'sales-orders.create',
                 'sales-orders.update',
@@ -311,9 +319,14 @@ class PermissionSeeder extends Seeder
                 'goods-receipts.create',
                 'goods-receipts.finalize',
 
+                // Inventory
                 'inventory.view',
                 'inventory.adjust',
                 'inventory.transfer',
+
+                // Opening Inventory
+                'opening-inventories.view',
+                'opening-inventories.create',
 
                 'sales-orders.view',
                 'sales-orders.create',
@@ -358,6 +371,7 @@ class PermissionSeeder extends Seeder
                 'purchase-orders.view',
                 'goods-receipts.view',
                 'inventory.view',
+                'opening-inventories.view',
                 'sales-orders.view',
 
                 'accounting.view',
@@ -422,6 +436,10 @@ class PermissionSeeder extends Seeder
                 'inventory.adjust',
                 'inventory.transfer',
 
+
+                'opening-inventories.view',
+                'opening-inventories.create',
+
                 'reports.view',
             ],
 
@@ -459,7 +477,8 @@ class PermissionSeeder extends Seeder
 
                 'goods-receipts.view',
                 'inventory.view',
-
+                'opening-inventories.view',
+                
                 'reports.view',
             ],
         ];

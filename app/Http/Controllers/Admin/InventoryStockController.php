@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
+use App\Models\InventoryTransaction;
+use App\Models\Item;
 
 class InventoryStockController extends Controller
 {
@@ -88,4 +90,37 @@ class InventoryStockController extends Controller
             ],
         ]);
     }
+
+
+    public function show(Item $item, Warehouse $warehouse)
+    {
+        Gate::authorize('inventory.view');
+
+        $item->load([
+            'category:id,name',
+            'sellingUom:id,code,name',
+        ]);
+
+        $stockQuantity = DB::table('inventory_stocks')
+            ->where('item_id', $item->id)
+            ->where('warehouse_id', $warehouse->id)
+            ->value('quantity') ?? '0.0000';
+
+        $transactions = InventoryTransaction::query()
+            ->with('creator:id,name')
+            ->where('item_id', $item->id)
+            ->where('warehouse_id', $warehouse->id)
+            ->orderByDesc('transaction_date')
+            ->orderByDesc('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        return Inertia::render('admin/inventory/stocks/show', [
+            'item' => $item,
+            'warehouse' => $warehouse,
+            'stockQuantity' => $stockQuantity,
+            'transactions' => $transactions,
+        ]);
+    }
+
 }

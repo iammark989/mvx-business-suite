@@ -8,6 +8,7 @@ import PriceTypeController from './PriceTypeController'
 import TaxConfigurationController from './TaxConfigurationController'
 import ItemController from './ItemController'
 import InventoryStockController from './InventoryStockController'
+import OpeningInventoryController from './OpeningInventoryController'
 const Admin = {
     UserController: Object.assign(UserController, UserController),
 UomController: Object.assign(UomController, UomController),
@@ -19,6 +20,7 @@ PriceTypeController: Object.assign(PriceTypeController, PriceTypeController),
 TaxConfigurationController: Object.assign(TaxConfigurationController, TaxConfigurationController),
 ItemController: Object.assign(ItemController, ItemController),
 InventoryStockController: Object.assign(InventoryStockController, InventoryStockController),
+OpeningInventoryController: Object.assign(OpeningInventoryController, OpeningInventoryController),
 }
 
 export default Admin

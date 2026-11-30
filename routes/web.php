@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\InventoryStockController;
 use App\Http\Controllers\Admin\ItemController;
+use App\Http\Controllers\Admin\OpeningInventoryController;
 use App\Http\Controllers\Admin\PriceTypeController;
 use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\Admin\TaxConfigurationController;
@@ -289,4 +290,59 @@ Route::middleware(['auth', 'verified'])
             Route::get('/inventory/stocks', [InventoryStockController::class, 'index'])
                 ->middleware('can:inventory.view')
                 ->name('inventory.stocks.index');
+            
+            Route::get('/inventory/stocks/{item}/{warehouse}', [InventoryStockController::class,'show',])
+                ->middleware('can:inventory.view')
+                ->name('inventory.stocks.show');    
+            
+            // Opening Inventory Management
+            Route::get('/inventory/opening-inventories', [
+                OpeningInventoryController::class,
+                'index',
+            ])
+                ->middleware('can:opening-inventories.view')
+                ->name('opening-inventories.index');
+
+            Route::get('/inventory/opening-inventories/create', [
+                OpeningInventoryController::class,
+                'create',
+            ])
+                ->middleware('can:opening-inventories.create')
+                ->name('opening-inventories.create');
+
+            Route::post('/inventory/opening-inventories', [
+                OpeningInventoryController::class,
+                'store',
+            ])
+                ->middleware('can:opening-inventories.create')
+                ->name('opening-inventories.store');
+
+            Route::get('/inventory/opening-inventories/{openingInventory}', [
+                OpeningInventoryController::class,
+                'show',
+            ])
+                ->middleware('can:opening-inventories.view')
+                ->name('opening-inventories.show');
+
+            Route::get('/inventory/opening-inventories/{openingInventory}/edit', [
+                OpeningInventoryController::class,
+                'edit',
+            ])
+                ->middleware('can:opening-inventories.create')
+                ->name('opening-inventories.edit');
+
+            Route::put('/inventory/opening-inventories/{openingInventory}', [
+                OpeningInventoryController::class,
+                'update',
+            ])
+                ->middleware('can:opening-inventories.create')
+                ->name('opening-inventories.update');
+
+            Route::post('/inventory/opening-inventories/{openingInventory}/post', [
+                OpeningInventoryController::class,
+                'post',
+            ])
+                ->middleware('can:opening-inventories.create')
+                ->name('opening-inventories.post');
+    
     });

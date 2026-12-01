@@ -76,4 +76,15 @@ class Item extends Model
     {
         return $this->hasMany(InventoryTransaction::class);
     }
+
+    public function inventoryAdjustmentItems(): HasMany
+    {
+        return $this->hasMany(InventoryAdjustmentItem::class);
+    }
+
+    public function physicalInventoryCountItems(): HasMany
+    {
+        return $this->hasMany(PhysicalInventoryCountItem::class);
+    }
+
 }

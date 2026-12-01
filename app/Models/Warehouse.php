@@ -45,4 +45,14 @@ class Warehouse extends Model
     {
         return $this->hasMany(InventoryTransaction::class);
     }
+
+    public function inventoryAdjustments(): HasMany
+    {
+        return $this->hasMany(InventoryAdjustment::class);
+    }
+
+    public function physicalInventoryCounts(): HasMany
+    {
+        return $this->hasMany(PhysicalInventoryCount::class);
+    }
 }

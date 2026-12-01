@@ -78,13 +78,30 @@ class InventoryService
             $transactionDate,
             $normalizedQuantity,
         ) {
+            // Lock the warehouse first to coordinate all stock movements
+            // with physical inventory count operations.
+            Warehouse::query()
+                ->lockForUpdate()
+                ->findOrFail($warehouseId);
+
+            // Do not allow normal inventory movements while a physical
+            // inventory count is in progress for this warehouse.
+            $activeCountExists = PhysicalInventoryCount::query()
+                ->where('warehouse_id', $warehouseId)
+                ->where('status', 'IN_PROGRESS')
+                ->exists();
+
+            if ($activeCountExists) {
+                throw ValidationException::withMessages([
+                    'warehouse' => 'Inventory movements are currently suspended because a physical inventory count is in progress for this warehouse.',
+                ]);
+            }
+
             // Lock the item to serialize movements for this item,
             // including when its stock record does not exist yet.
             $item = Item::query()
                 ->lockForUpdate()
                 ->findOrFail($itemId);
-
-            Warehouse::query()->findOrFail($warehouseId);
 
             // Create the stock record if this is the item's first movement
             // in this warehouse.

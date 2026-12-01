@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\InventoryTransaction;
 use App\Models\Item;
 use App\Models\OpeningInventory;
+use App\Models\Warehouse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -115,6 +116,11 @@ class OpeningInventoryService
                     'items' => 'An opening inventory document must contain at least one item.',
                 ]);
             }
+
+            // Lock the warehouse before locking any item records.
+            Warehouse::query()
+                ->lockForUpdate()
+                ->findOrFail($openingInventory->warehouse_id);
 
             /*
              * Lock item records in a consistent order.

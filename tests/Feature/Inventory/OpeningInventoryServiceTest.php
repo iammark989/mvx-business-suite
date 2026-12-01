@@ -12,6 +12,7 @@ use App\Services\InventoryService;
 use App\Services\OpeningInventoryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use App\Models\PhysicalInventoryCount;
 use Tests\TestCase;
 
 class OpeningInventoryServiceTest extends TestCase
@@ -379,5 +380,59 @@ class OpeningInventoryServiceTest extends TestCase
                 ],
             ]),
         );
+    }
+
+    public function test_it_prevents_posting_opening_inventory_during_an_active_physical_count(): void
+    {
+        $user = User::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $item = Item::factory()->create();
+
+        // Create an active physical inventory count.
+        PhysicalInventoryCount::query()->create([
+            'count_number' => 'PIC-TEST-0001',
+            'warehouse_id' => $warehouse->id,
+            'status' => 'IN_PROGRESS',
+            'count_date' => now(),
+            'created_by' => $user->id,
+            'started_by' => $user->id,
+            'started_at' => now(),
+        ]);
+
+        // Create an opening inventory draft.
+        $document = $this->openingInventoryService->createDraft(
+            $this->validDocumentData($warehouse, [
+                [
+                    'item_id' => $item->id,
+                    'quantity' => '100.0000',
+                ],
+            ]),
+            $user->id,
+        );
+
+        try {
+            $this->openingInventoryService->post($document, $user->id);
+
+            $this->fail(
+                'Expected posting to be blocked during an active physical inventory count.'
+            );
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('warehouse', $exception->errors());
+        }
+
+        // The document must remain a draft.
+        $this->assertSame('DRAFT', $document->fresh()->status);
+
+        // No stock movement must be recorded.
+        $this->assertDatabaseMissing('inventory_stocks', [
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+        ]);
+
+        $this->assertDatabaseMissing('inventory_transactions', [
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+            'transaction_type' => 'OPENING',
+        ]);
     }
 }

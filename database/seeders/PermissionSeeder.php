@@ -114,6 +114,9 @@ class PermissionSeeder extends Seeder
             'opening-inventories.view',
             'opening-inventories.create',
 
+            // Physical Inventory Counts
+            'physical-inventory-counts.view',
+
             // Sales Orders
             'sales-orders.view',
             'sales-orders.create',
@@ -239,6 +242,10 @@ class PermissionSeeder extends Seeder
                 // Opening Inventory
                 'opening-inventories.view',
                 'opening-inventories.create',
+
+                // Physical Inventory Counts
+                'physical-inventory-counts.view',
+
                 'sales-orders.view',
                 'sales-orders.create',
                 'sales-orders.update',
@@ -328,6 +335,9 @@ class PermissionSeeder extends Seeder
                 'opening-inventories.view',
                 'opening-inventories.create',
 
+                // Physical Inventory Counts
+                'physical-inventory-counts.view',
+
                 'sales-orders.view',
                 'sales-orders.create',
                 'sales-orders.update',
@@ -372,6 +382,8 @@ class PermissionSeeder extends Seeder
                 'goods-receipts.view',
                 'inventory.view',
                 'opening-inventories.view',
+                // Physical Inventory Counts
+                'physical-inventory-counts.view',
                 'sales-orders.view',
 
                 'accounting.view',
@@ -439,6 +451,8 @@ class PermissionSeeder extends Seeder
 
                 'opening-inventories.view',
                 'opening-inventories.create',
+                // Physical Inventory Counts
+                'physical-inventory-counts.view',
 
                 'reports.view',
             ],

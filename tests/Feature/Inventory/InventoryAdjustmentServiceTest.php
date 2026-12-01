@@ -11,6 +11,7 @@ use App\Models\Warehouse;
 use App\Services\InventoryAdjustmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use App\Models\PhysicalInventoryCount;
 use Tests\TestCase;
 use App\Services\InventoryService;
 
@@ -482,5 +483,75 @@ class InventoryAdjustmentServiceTest extends TestCase
                 ->where('reference_number', $document->adjustment_number)
                 ->count(),
         );
+    }
+
+    public function test_it_prevents_posting_adjustment_during_an_active_physical_count(): void
+    {
+        $user = User::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $item = Item::factory()->create();
+
+        // Create existing stock before starting the physical count.
+        app(InventoryService::class)->recordMovement(
+            itemId: $item->id,
+            warehouseId: $warehouse->id,
+            transactionType: 'RECEIPT',
+            direction: 'IN',
+            quantity: '50.0000',
+            referenceNumber: 'GR-PIC-TEST-001',
+            createdBy: $user->id,
+        );
+
+        // Create an active physical inventory count.
+        PhysicalInventoryCount::query()->create([
+            'count_number' => 'PIC-TEST-0001',
+            'warehouse_id' => $warehouse->id,
+            'status' => 'IN_PROGRESS',
+            'count_date' => now(),
+            'created_by' => $user->id,
+            'started_by' => $user->id,
+            'started_at' => now(),
+        ]);
+
+        // Create a manual adjustment draft.
+        $document = $this->adjustmentService->createDraft(
+            $this->validDocumentData($warehouse, [
+                [
+                    'item_id' => $item->id,
+                    'adjustment_type' => 'INCREASE',
+                    'quantity' => '20.0000',
+                    'remarks' => 'Additional stock discovered.',
+                ],
+            ]),
+            $user->id,
+        );
+
+        try {
+            $this->adjustmentService->post($document, $user->id);
+
+            $this->fail(
+                'Expected adjustment posting to be blocked during an active physical inventory count.'
+            );
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('warehouse', $exception->errors());
+        }
+
+        // The adjustment must remain a draft.
+        $this->assertSame('DRAFT', $document->fresh()->status);
+
+        // Existing stock must remain unchanged.
+        $this->assertDatabaseHas('inventory_stocks', [
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+            'quantity' => '50.0000',
+        ]);
+
+        // No adjustment transaction must be recorded.
+        $this->assertDatabaseMissing('inventory_transactions', [
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+            'transaction_type' => 'ADJUSTMENT_IN',
+            'reference_number' => $document->adjustment_number,
+        ]);
     }
 }

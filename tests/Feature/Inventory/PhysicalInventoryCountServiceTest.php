@@ -1,0 +1,337 @@
+<?php
+
+namespace Tests\Feature\Inventory;
+
+use App\Models\InventoryStock;
+use App\Models\Item;
+use App\Models\PhysicalInventoryCount;
+use App\Models\User;
+use App\Models\Warehouse;
+use App\Services\InventoryService;
+use App\Services\PhysicalInventoryCountService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class PhysicalInventoryCountServiceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private PhysicalInventoryCountService $physicalInventoryCountService;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->physicalInventoryCountService = app(
+            PhysicalInventoryCountService::class
+        );
+    }
+
+    private function validDocumentData(Warehouse $warehouse): array
+    {
+        return [
+            'warehouse_id' => $warehouse->id,
+            'count_date' => now()->toDateTimeString(),
+            'remarks' => 'Physical inventory count test',
+        ];
+    }
+
+    public function test_it_creates_a_draft_without_changing_stock(): void
+    {
+        $user = User::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $item = Item::factory()->create();
+
+        $document = $this->physicalInventoryCountService->createDraft(
+            $this->validDocumentData($warehouse),
+            $user->id,
+        );
+
+        $this->assertSame('DRAFT', $document->status);
+        $this->assertNotEmpty($document->count_number);
+        $this->assertSame($warehouse->id, $document->warehouse_id);
+        $this->assertSame($user->id, $document->created_by);
+
+        $this->assertDatabaseHas('physical_inventory_counts', [
+            'id' => $document->id,
+            'status' => 'DRAFT',
+            'warehouse_id' => $warehouse->id,
+            'created_by' => $user->id,
+        ]);
+
+        $this->assertDatabaseCount('physical_inventory_count_items', 0);
+
+        $this->assertDatabaseMissing('inventory_stocks', [
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+        ]);
+    }
+
+    public function test_it_starts_a_count_and_captures_existing_stock(): void
+    {
+        $user = User::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $item = Item::factory()->create();
+
+        app(InventoryService::class)->recordMovement(
+            itemId: $item->id,
+            warehouseId: $warehouse->id,
+            transactionType: 'RECEIPT',
+            direction: 'IN',
+            quantity: '125.5000',
+            referenceNumber: 'GR-PIC-TEST-001',
+            createdBy: $user->id,
+        );
+
+        $document = $this->physicalInventoryCountService->createDraft(
+            $this->validDocumentData($warehouse),
+            $user->id,
+        );
+
+        $startedDocument = $this->physicalInventoryCountService->startCount(
+            $document->id,
+            $user->id,
+        );
+
+        $this->assertSame('IN_PROGRESS', $startedDocument->status);
+        $this->assertSame($user->id, $startedDocument->started_by);
+        $this->assertNotNull($startedDocument->started_at);
+
+        $this->assertDatabaseHas('physical_inventory_count_items', [
+            'physical_inventory_count_id' => $document->id,
+            'item_id' => $item->id,
+            'system_quantity' => '125.5000',
+        ]);
+
+        $this->assertDatabaseHas('physical_inventory_counts', [
+            'id' => $document->id,
+            'status' => 'IN_PROGRESS',
+            'started_by' => $user->id,
+        ]);
+    }
+
+    public function test_it_includes_active_items_with_zero_stock(): void
+    {
+        $user = User::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+
+        $itemWithStock = Item::factory()->create();
+        $itemWithoutStock = Item::factory()->create();
+
+        app(InventoryService::class)->recordMovement(
+            itemId: $itemWithStock->id,
+            warehouseId: $warehouse->id,
+            transactionType: 'RECEIPT',
+            direction: 'IN',
+            quantity: '50.0000',
+            referenceNumber: 'GR-PIC-TEST-002',
+            createdBy: $user->id,
+        );
+
+        $document = $this->physicalInventoryCountService->createDraft(
+            $this->validDocumentData($warehouse),
+            $user->id,
+        );
+
+        $this->physicalInventoryCountService->startCount(
+            $document->id,
+            $user->id,
+        );
+
+        $this->assertDatabaseHas('physical_inventory_count_items', [
+            'physical_inventory_count_id' => $document->id,
+            'item_id' => $itemWithStock->id,
+            'system_quantity' => '50.0000',
+        ]);
+
+        $this->assertDatabaseHas('physical_inventory_count_items', [
+            'physical_inventory_count_id' => $document->id,
+            'item_id' => $itemWithoutStock->id,
+            'system_quantity' => '0.0000',
+        ]);
+    }
+
+    public function test_it_prevents_starting_another_count_in_the_same_warehouse(): void
+    {
+        $user = User::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+
+        Item::factory()->create();
+
+        $firstDocument = $this->physicalInventoryCountService->createDraft(
+            $this->validDocumentData($warehouse),
+            $user->id,
+        );
+
+        $this->physicalInventoryCountService->startCount(
+            $firstDocument->id,
+            $user->id,
+        );
+
+        $secondDocument = $this->physicalInventoryCountService->createDraft(
+            $this->validDocumentData($warehouse),
+            $user->id,
+        );
+
+        try {
+            $this->physicalInventoryCountService->startCount(
+                $secondDocument->id,
+                $user->id,
+            );
+
+            $this->fail(
+                'Expected the second count to be blocked for the same warehouse.'
+            );
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey(
+                'warehouse',
+                $exception->errors()
+            );
+        }
+
+        $this->assertSame('IN_PROGRESS', $firstDocument->fresh()->status);
+        $this->assertSame('DRAFT', $secondDocument->fresh()->status);
+
+        $this->assertDatabaseCount(
+            'physical_inventory_count_items',
+            1
+        );
+    }
+
+    public function test_it_allows_counts_in_different_warehouses(): void
+    {
+        $user = User::factory()->create();
+
+        $firstWarehouse = Warehouse::factory()->create();
+        $secondWarehouse = Warehouse::factory()->create();
+
+        Item::factory()->create();
+
+        $firstDocument = $this->physicalInventoryCountService->createDraft(
+            $this->validDocumentData($firstWarehouse),
+            $user->id,
+        );
+
+        $secondDocument = $this->physicalInventoryCountService->createDraft(
+            $this->validDocumentData($secondWarehouse),
+            $user->id,
+        );
+
+        $this->physicalInventoryCountService->startCount(
+            $firstDocument->id,
+            $user->id,
+        );
+
+        $this->physicalInventoryCountService->startCount(
+            $secondDocument->id,
+            $user->id,
+        );
+
+        $this->assertSame('IN_PROGRESS', $firstDocument->fresh()->status);
+        $this->assertSame('IN_PROGRESS', $secondDocument->fresh()->status);
+    }
+
+    public function test_it_cannot_start_a_count_that_is_not_a_draft(): void
+    {
+        $user = User::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+
+        Item::factory()->create();
+
+        $document = $this->physicalInventoryCountService->createDraft(
+            $this->validDocumentData($warehouse),
+            $user->id,
+        );
+
+        $this->physicalInventoryCountService->startCount(
+            $document->id,
+            $user->id,
+        );
+
+        try {
+            $this->physicalInventoryCountService->startCount(
+                $document->id,
+                $user->id,
+            );
+
+            $this->fail(
+                'Expected an already started count to be rejected.'
+            );
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $this->assertSame('IN_PROGRESS', $document->fresh()->status);
+    }
+
+    public function test_it_blocks_inventory_movements_when_count_is_in_progress(): void
+    {
+        $warehouse = Warehouse::factory()->create();
+        $item = Item::factory()->create();
+
+        InventoryStock::query()->create([
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+            'quantity' => 100,
+        ]);
+
+        $count = app(PhysicalInventoryCountService::class)->createDraft([
+            'warehouse_id' => $warehouse->id,
+            'count_date' => now()->toDateTimeString(),
+        ]);
+
+        app(PhysicalInventoryCountService::class)->startCount($count->id);
+
+        try {
+            app(InventoryService::class)->recordMovement(
+                itemId: $item->id,
+                warehouseId: $warehouse->id,
+                transactionType: 'RECEIPT',
+                direction: 'IN',
+                quantity: '10',
+            );
+
+            $this->fail('Inventory movement should be blocked during an active physical inventory count.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('warehouse', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+            'quantity' => '100.0000',
+        ]);
+    }
+
+    public function test_it_allows_inventory_movements_when_count_is_only_draft(): void
+    {
+        $warehouse = Warehouse::factory()->create();
+        $item = Item::factory()->create();
+
+        InventoryStock::query()->create([
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+            'quantity' => 100,
+        ]);
+
+        app(PhysicalInventoryCountService::class)->createDraft([
+            'warehouse_id' => $warehouse->id,
+            'count_date' => now()->toDateTimeString(),
+        ]);
+
+        app(InventoryService::class)->recordMovement(
+            itemId: $item->id,
+            warehouseId: $warehouse->id,
+            transactionType: 'RECEIPT',
+            direction: 'IN',
+            quantity: '10',
+        );
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+            'quantity' => '110.0000',
+        ]);
+    }
+}

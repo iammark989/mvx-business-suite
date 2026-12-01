@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\InventoryStockController;
 use App\Http\Controllers\Admin\ItemController;
 use App\Http\Controllers\Admin\OpeningInventoryController;
+use App\Http\Controllers\Admin\PhysicalInventoryCountController;
 use App\Http\Controllers\Admin\PriceTypeController;
 use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\Admin\TaxConfigurationController;
@@ -344,5 +345,20 @@ Route::middleware(['auth', 'verified'])
             ])
                 ->middleware('can:opening-inventories.create')
                 ->name('opening-inventories.post');
+
+            // Physical Inventory Count Management
+            Route::get(
+                '/inventory/physical-inventory-counts/{physicalInventoryCount}/download-template',
+                [PhysicalInventoryCountController::class, 'downloadTemplate']
+            )
+                ->middleware('can:physical-inventory-counts.view')
+                ->name('physical-inventory-counts.download-template');    
+
+            Route::post(
+                '/inventory/physical-inventory-counts/{physicalInventoryCount}/import',
+                [PhysicalInventoryCountController::class, 'import']
+            )
+                ->middleware('can:physical-inventory-counts.view')
+                ->name('physical-inventory-counts.import');
     
     });

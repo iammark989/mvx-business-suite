@@ -9,6 +9,7 @@ use App\Models\Warehouse;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use App\Models\PhysicalInventoryCount;
 
 class InventoryService
 {

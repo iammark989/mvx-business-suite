@@ -360,5 +360,57 @@ Route::middleware(['auth', 'verified'])
             )
                 ->middleware('can:physical-inventory-counts.view')
                 ->name('physical-inventory-counts.import');
-    
+
+            Route::get(
+                '/inventory/physical-inventory-counts',
+                [
+                    PhysicalInventoryCountController::class,
+                    'index',
+                ]
+            )
+                ->middleware('can:physical-inventory-counts.view')
+                ->name('physical-inventory-counts.index');
+
+        Route::get(
+            '/inventory/physical-inventory-counts/create',
+            [
+                PhysicalInventoryCountController::class,
+                'create',
+            ]
+        )
+            ->middleware('can:physical-inventory-counts.view')
+            ->name('physical-inventory-counts.create');
+
+        Route::post(
+            '/inventory/physical-inventory-counts',
+            [
+                PhysicalInventoryCountController::class,
+                'store',
+            ]
+        )
+            ->middleware('can:physical-inventory-counts.view')
+            ->name('physical-inventory-counts.store');
+
+
+        Route::get(
+            '/inventory/physical-inventory-counts/{physicalInventoryCount}',
+            [
+                PhysicalInventoryCountController::class,
+                'show',
+            ]
+        )
+            ->middleware('can:physical-inventory-counts.view')
+            ->name('physical-inventory-counts.show');
+
+        Route::post(
+            'inventory/physical-inventory-counts/{physicalInventoryCount}/start',
+            [PhysicalInventoryCountController::class, 'start']
+        )->name('physical-inventory-counts.start');    
+
+        Route::post(
+            'inventory/physical-inventory-counts/{physicalInventoryCount}/post',
+            [PhysicalInventoryCountController::class, 'post']
+        )
+            ->middleware('can:physical-inventory-counts.view')
+            ->name('physical-inventory-counts.post');
     });

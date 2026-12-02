@@ -226,34 +226,38 @@ class PhysicalInventoryCountImportTest extends TestCase
         }
     }
 
-    public function test_it_rejects_incomplete_imports(): void
+    
+    public function test_it_treats_omitted_items_as_zero_actual_count(): void
     {
         $data = $this->createInProgressCount();
 
-        try {
-            $this->service->importCountRows(
-                $data['count']->id,
+        $this->service->importCountRows(
+            $data['count']->id,
+            [
                 [
-                    [
-                        'item_number' => $data['firstItem']->item_number,
-                        'actual_count' => '100',
-                        'remarks' => null,
-                    ],
+                    'item_number' => $data['firstItem']->item_number,
+                    'actual_count' => '100',
+                    'remarks' => null,
                 ],
-                'physical-count.xlsx'
-            );
+            ],
+            'physical-count.xlsx'
+        );
 
-            $this->fail('Incomplete imports should be rejected.');
-        } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('file', $exception->errors());
-        }
-
-        $this->assertDatabaseMissing('physical_inventory_count_items', [
+        // The submitted item should have its actual count imported.
+        $this->assertDatabaseHas('physical_inventory_count_items', [
             'physical_inventory_count_id' => $data['count']->id,
             'item_id' => $data['firstItem']->id,
             'actual_quantity' => '100.0000',
         ]);
+
+        // Omitted items should be treated as actual quantity zero.
+        $this->assertDatabaseHas('physical_inventory_count_items', [
+            'physical_inventory_count_id' => $data['count']->id,
+            'item_id' => $data['secondItem']->id,
+            'actual_quantity' => '0.0000',
+        ]);
     }
+
 
     public function test_it_rejects_negative_actual_quantities(): void
     {

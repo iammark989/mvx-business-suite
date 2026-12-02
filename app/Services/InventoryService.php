@@ -6,15 +6,16 @@ use App\Models\InventoryStock;
 use App\Models\InventoryTransaction;
 use App\Models\Item;
 use App\Models\Warehouse;
+use App\Models\PhysicalInventoryCount;
+use App\Models\PhysicalInventoryCountItem;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use App\Models\PhysicalInventoryCount;
 
 class InventoryService
 {
     /**
-     * Record a stock movement and update the inventory balance.
+     * Record a regular stock movement.
      *
      * All quantities must use the item's base selling UOM.
      */
@@ -28,6 +29,79 @@ class InventoryService
         ?int $createdBy = null,
         ?string $remarks = null,
         ?string $transactionDate = null,
+    ): InventoryTransaction {
+        return $this->recordMovementInternal(
+            itemId: $itemId,
+            warehouseId: $warehouseId,
+            transactionType: $transactionType,
+            direction: $direction,
+            quantity: $quantity,
+            referenceNumber: $referenceNumber,
+            createdBy: $createdBy,
+            remarks: $remarks,
+            transactionDate: $transactionDate,
+            physicalInventoryCountId: null,
+        );
+    }
+
+    /**
+     * Record a variance movement specifically for physical inventory posting.
+     *
+     * This method does not allow the caller to choose an arbitrary transaction
+     * type or bypass the active physical inventory count restriction.
+     */
+    public function recordPhysicalInventoryCountVariance(
+        int $physicalInventoryCountId,
+        int $itemId,
+        int $warehouseId,
+        string $direction,
+        string $quantity,
+        string $referenceNumber,
+        ?int $createdBy = null,
+        ?string $remarks = null,
+        ?string $transactionDate = null,
+    ): InventoryTransaction {
+        $direction = strtoupper($direction);
+
+        if (! in_array($direction, ['IN', 'OUT'], true)) {
+            throw ValidationException::withMessages([
+                'direction' => 'Invalid physical inventory variance direction.',
+            ]);
+        }
+
+        return $this->recordMovementInternal(
+            itemId: $itemId,
+            warehouseId: $warehouseId,
+            transactionType: $direction === 'IN'
+                ? 'ADJUSTMENT_IN'
+                : 'ADJUSTMENT_OUT',
+            direction: $direction,
+            quantity: $quantity,
+            referenceNumber: $referenceNumber,
+            createdBy: $createdBy,
+            remarks: $remarks,
+            transactionDate: $transactionDate,
+            physicalInventoryCountId: $physicalInventoryCountId,
+        );
+    }
+
+    /**
+     * Shared movement implementation.
+     *
+     * The PIC authorization ID is internal to this service implementation.
+     * Regular callers cannot pass it through recordMovement().
+     */
+    private function recordMovementInternal(
+        int $itemId,
+        int $warehouseId,
+        string $transactionType,
+        string $direction,
+        string $quantity,
+        ?string $referenceNumber,
+        ?int $createdBy,
+        ?string $remarks,
+        ?string $transactionDate,
+        ?int $physicalInventoryCountId,
     ): InventoryTransaction {
         $movementTypes = [
             'OPENING' => 'IN',
@@ -71,13 +145,13 @@ class InventoryService
             $warehouseId,
             $transactionType,
             $direction,
-            $quantity,
             $quantityInScaled,
             $referenceNumber,
             $createdBy,
             $remarks,
             $transactionDate,
             $normalizedQuantity,
+            $physicalInventoryCountId,
         ) {
             // Lock the warehouse first to coordinate all stock movements
             // with physical inventory count operations.
@@ -85,16 +159,59 @@ class InventoryService
                 ->lockForUpdate()
                 ->findOrFail($warehouseId);
 
-            // Do not allow normal inventory movements while a physical
-            // inventory count is in progress for this warehouse.
-            $activeCountExists = PhysicalInventoryCount::query()
+            // Check whether a physical inventory count is active.
+            $activeCount = PhysicalInventoryCount::query()
                 ->where('warehouse_id', $warehouseId)
                 ->where('status', 'IN_PROGRESS')
-                ->exists();
+                ->lockForUpdate()
+                ->first();
 
-            if ($activeCountExists) {
+            if ($activeCount) {
+                // Regular movements remain blocked during an active count.
+                if (
+                    $physicalInventoryCountId === null
+                    || $activeCount->id !== $physicalInventoryCountId
+                ) {
+                    throw ValidationException::withMessages([
+                        'warehouse' => 'Inventory movements are currently suspended because a physical inventory count is in progress for this warehouse.',
+                    ]);
+                }
+
+                // Confirm that the authorized PIC is still active and
+                // belongs to this warehouse.
+                if (
+                    $activeCount->warehouse_id !== $warehouseId
+                    || $activeCount->status !== 'IN_PROGRESS'
+                ) {
+                    throw ValidationException::withMessages([
+                        'physical_inventory_count' => 'The physical inventory count is no longer active.',
+                    ]);
+                }
+
+                // Ensure this item is part of the count being posted.
+                $countItemExists = PhysicalInventoryCountItem::query()
+                    ->where(
+                        'physical_inventory_count_id',
+                        $physicalInventoryCountId
+                    )
+                    ->where('item_id', $itemId)
+                    ->exists();
+
+                if (! $countItemExists) {
+                    throw ValidationException::withMessages([
+                        'item' => 'This item does not belong to the physical inventory count.',
+                    ]);
+                }
+
+                // PIC movements must reference the count number.
+                if ($referenceNumber !== $activeCount->count_number) {
+                    throw ValidationException::withMessages([
+                        'reference_number' => 'The inventory transaction reference must match the physical inventory count number.',
+                    ]);
+                }
+            } elseif ($physicalInventoryCountId !== null) {
                 throw ValidationException::withMessages([
-                    'warehouse' => 'Inventory movements are currently suspended because a physical inventory count is in progress for this warehouse.',
+                    'physical_inventory_count' => 'The physical inventory count is no longer active.',
                 ]);
             }
 
@@ -158,7 +275,6 @@ class InventoryService
                 'quantity_in' => $direction === 'IN'
                     ? $normalizedQuantity
                     : '0.0000',
-
                 'quantity_out' => $direction === 'OUT'
                     ? $normalizedQuantity
                     : '0.0000',
@@ -191,10 +307,8 @@ class InventoryService
             ''
         );
 
-        $scaled = (int) $whole * 10000
+        return (int) $whole * 10000
             + (int) str_pad($decimal, 4, '0');
-
-        return $scaled;
     }
 
     /**

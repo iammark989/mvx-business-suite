@@ -11,6 +11,12 @@ use Illuminate\Support\Facades\Validator;
 
 class PhysicalInventoryCountService
 {
+
+
+    public function __construct(
+        private InventoryService $inventoryService
+    ) {}
+
     /**
      * Create a physical inventory count draft.
      *
@@ -210,13 +216,25 @@ class PhysicalInventoryCountService
                 }
             }
 
+            // Treat a blank Actual Count cell as null.
+            // It will be interpreted as zero after validation.
+            if (
+                !isset($row['actual_count']) ||
+                (
+                    is_string($row['actual_count']) &&
+                    trim($row['actual_count']) === ''
+                )
+            ) {
+                $row['actual_count'] = null;
+            }
+
             $validated = Validator::make($row, [
                     'item_number' => [
                         'required',
                         'string',
                     ],
                     'actual_count' => [
-                        'required',
+                        'nullable',
                         'numeric',
                         'min:0',
                         'decimal:0,4',
@@ -255,7 +273,9 @@ class PhysicalInventoryCountService
                 // Calculate variance using the database snapshot.
                 // Never trust the uploaded System Quantity column.
                 $systemQuantity = (float) $snapshotItem->system_quantity;
-                $actualQuantity = (float) $validated['actual_count'];
+                $actualQuantity = (float) (
+                    $validated['actual_count'] ?? 0
+                );
                 $variance = $actualQuantity - $systemQuantity;
 
                 if (abs($variance) < 0.00005) {
@@ -267,9 +287,13 @@ class PhysicalInventoryCountService
                     : null;
 
                 if ($variance != 0 && empty($remarks)) {
-                    throw ValidationException::withMessages([
-                        'file' => "Remarks are required for item {$itemNumber} because it has a stock variance.",
-                    ]);
+                    if ($actualQuantity == 0) {
+                        $remarks = 'Not found during physical count';
+                    } else {
+                        throw ValidationException::withMessages([
+                            'file' => "Remarks are required for item {$itemNumber} because it has a stock variance.",
+                        ]);
+                    }
                 }
 
                 $validatedRows[] = [
@@ -290,15 +314,42 @@ class PhysicalInventoryCountService
                 ];
             }
 
-            // Every snapshot item must have an actual count.
+            // Items omitted or deleted from the spreadsheet are treated
+            // as having an actual quantity of zero for a full count.
             $missingItems = $snapshotItems->keys()
                 ->diff(array_keys($seenItemNumbers));
 
-            if ($missingItems->isNotEmpty()) {
-                throw ValidationException::withMessages([
-                    'file' => 'The uploaded spreadsheet is incomplete. Missing item numbers: '
-                        . $missingItems->implode(', '),
-                ]);
+            foreach ($missingItems as $itemNumber) {
+                $snapshotItem = $snapshotItems->get($itemNumber);
+
+                $systemQuantity = (float) $snapshotItem->system_quantity;
+                $actualQuantity = 0;
+                $variance = $actualQuantity - $systemQuantity;
+
+                if (abs($variance) < 0.00005) {
+                    $variance = 0;
+                }
+
+                $remarks = $variance != 0
+                    ? 'Not found during physical count'
+                    : null;
+
+                $validatedRows[] = [
+                    'count_item' => $snapshotItem,
+                    'actual_quantity' => number_format(
+                        $actualQuantity,
+                        4,
+                        '.',
+                        ''
+                    ),
+                    'variance_quantity' => number_format(
+                        $variance,
+                        4,
+                        '.',
+                        ''
+                    ),
+                    'remarks' => $remarks,
+                ];
             }
 
             // Update only after all rows have passed validation.
@@ -321,6 +372,183 @@ class PhysicalInventoryCountService
             ]);
         }, 3);
     }
+
+
+
+    /**
+     * Post a physical inventory count and apply its stock variances.
+     *
+     * All variance movements and the final status update are atomic.
+     */
+    public function postCount(
+        int $countId,
+        ?int $postedBy = null
+    ): PhysicalInventoryCount {
+        // Read the warehouse ID first so we can lock the warehouse
+        // before locking the count, matching InventoryService lock order.
+        $initialCount = PhysicalInventoryCount::query()
+            ->findOrFail($countId);
+
+        return DB::transaction(function () use (
+            $countId,
+            $postedBy,
+            $initialCount
+        ) {
+            Warehouse::query()
+                ->lockForUpdate()
+                ->findOrFail($initialCount->warehouse_id);
+
+            $count = PhysicalInventoryCount::query()
+                ->lockForUpdate()
+                ->findOrFail($countId);
+
+            if ($count->status !== 'IN_PROGRESS') {
+                throw ValidationException::withMessages([
+                    'status' => 'Only physical inventory counts in progress can be posted.',
+                ]);
+            }
+
+            if ($count->imported_at === null) {
+                throw ValidationException::withMessages([
+                    'imported_at' => 'Import the actual count quantities before posting.',
+                ]);
+            }
+
+            $countItems = $count->items()
+                ->orderBy('item_id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($countItems->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'items' => 'This physical inventory count has no items to post.',
+                ]);
+            }
+
+            foreach ($countItems as $countItem) {
+                if (
+                    $countItem->actual_quantity === null
+                    || $countItem->variance_quantity === null
+                ) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Every item must have an imported actual quantity before posting.',
+                    ]);
+                }
+
+                $systemQuantity = $this->toScaledPostingQuantity(
+                    (string) $countItem->system_quantity
+                );
+
+                $actualQuantity = $this->toScaledPostingQuantity(
+                    (string) $countItem->actual_quantity
+                );
+
+                $savedVariance = $this->toScaledPostingQuantity(
+                    (string) $countItem->variance_quantity
+                );
+
+                if ($systemQuantity < 0 || $actualQuantity < 0) {
+                    throw ValidationException::withMessages([
+                        'items' => 'System and actual quantities cannot be negative.',
+                    ]);
+                }
+
+                // Recalculate using scaled integers to avoid float precision.
+                $variance = $actualQuantity - $systemQuantity;
+
+                if ($variance !== $savedVariance) {
+                    throw ValidationException::withMessages([
+                        'items' => 'A saved variance does not match its system and actual quantities. Please re-import the count.',
+                    ]);
+                }
+
+                if ($variance === 0) {
+                    continue;
+                }
+
+                if (empty(trim((string) $countItem->remarks))) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Remarks are required for every item with a stock variance.',
+                    ]);
+                }
+
+                $direction = $variance > 0 ? 'IN' : 'OUT';
+
+                $quantity = $this->formatScaledPostingQuantity(
+                    abs($variance)
+                );
+
+                $this->inventoryService
+                    ->recordPhysicalInventoryCountVariance(
+                        physicalInventoryCountId: $count->id,
+                        itemId: $countItem->item_id,
+                        warehouseId: $count->warehouse_id,
+                        direction: $direction,
+                        quantity: $quantity,
+                        referenceNumber: $count->count_number,
+                        createdBy: $postedBy,
+                        remarks: $countItem->remarks,
+                        transactionDate: $count->count_date->format('Y-m-d'),
+                    );
+            }
+
+            $count->update([
+                'status' => 'POSTED',
+                'posted_by' => $postedBy,
+                'posted_at' => now(),
+            ]);
+
+            return $count->fresh([
+                'warehouse',
+                'items.item.sellingUom',
+            ]);
+        }, 3);
+    }
+
+
+    /**
+     * Convert a signed decimal quantity into an integer scaled by 10,000.
+     */
+    private function toScaledPostingQuantity(string $quantity): int
+    {
+        $quantity = trim($quantity);
+
+        if (! preg_match('/^-?\d{1,11}(\.\d{1,4})?$/', $quantity)) {
+            throw ValidationException::withMessages([
+                'items' => 'A physical inventory quantity has an invalid decimal format.',
+            ]);
+        }
+
+        $negative = str_starts_with($quantity, '-');
+
+        if ($negative) {
+            $quantity = substr($quantity, 1);
+        }
+
+        [$whole, $decimal] = array_pad(
+            explode('.', $quantity, 2),
+            2,
+            ''
+        );
+
+        $scaled = (int) $whole * 10000
+            + (int) str_pad($decimal, 4, '0');
+
+        return $negative ? -$scaled : $scaled;
+    }
+
+    /**
+     * Convert a positive scaled quantity into a four-decimal string.
+     */
+    private function formatScaledPostingQuantity(int $quantity): string
+    {
+        return sprintf(
+            '%d.%04d',
+            intdiv($quantity, 10000),
+            $quantity % 10000
+        );
+    }
+
 
 
     /**

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Inventory;
 
+use App\Models\InventoryTransaction;
 use App\Models\InventoryStock;
 use App\Models\Item;
 use App\Models\PhysicalInventoryCount;
@@ -334,4 +335,195 @@ class PhysicalInventoryCountServiceTest extends TestCase
             'quantity' => '110.0000',
         ]);
     }
+
+
+    public function test_it_posts_a_positive_variance_and_increases_stock(): void
+    {
+        $user = User::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $item = Item::factory()->create();
+
+        app(InventoryService::class)->recordMovement(
+            itemId: $item->id,
+            warehouseId: $warehouse->id,
+            transactionType: 'RECEIPT',
+            direction: 'IN',
+            quantity: '100.0000',
+            referenceNumber: 'GR-PIC-POST-001',
+            createdBy: $user->id,
+        );
+
+        $document = $this->physicalInventoryCountService->createDraft(
+            $this->validDocumentData($warehouse),
+            $user->id,
+        );
+
+        $this->physicalInventoryCountService->startCount(
+            $document->id,
+            $user->id,
+        );
+
+        $document->items()->where('item_id', $item->id)->update([
+            'actual_quantity' => '115.0000',
+            'variance_quantity' => '15.0000',
+            'remarks' => 'Additional stock found during count',
+        ]);
+
+        $document->update([
+            'imported_file_name' => 'pic-test.xlsx',
+            'imported_at' => now(),
+        ]);
+
+        $postedDocument = $this->physicalInventoryCountService->postCount(
+            $document->id,
+            $user->id,
+        );
+
+        $this->assertSame('POSTED', $postedDocument->status);
+        $this->assertSame($user->id, $postedDocument->posted_by);
+        $this->assertNotNull($postedDocument->posted_at);
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+            'quantity' => '115.0000',
+        ]);
+
+        $this->assertDatabaseHas('inventory_transactions', [
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+            'transaction_type' => 'ADJUSTMENT_IN',
+            'reference_number' => $document->count_number,
+            'quantity_in' => '15.0000',
+            'quantity_out' => '0.0000',
+            'created_by' => $user->id,
+        ]);
+    }
+
+
+    public function test_it_posts_a_negative_variance_and_decreases_stock(): void
+    {
+        $user = User::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $item = Item::factory()->create();
+
+        app(InventoryService::class)->recordMovement(
+            itemId: $item->id,
+            warehouseId: $warehouse->id,
+            transactionType: 'RECEIPT',
+            direction: 'IN',
+            quantity: '100.0000',
+            referenceNumber: 'GR-PIC-POST-002',
+            createdBy: $user->id,
+        );
+
+        $document = $this->physicalInventoryCountService->createDraft(
+            $this->validDocumentData($warehouse),
+            $user->id,
+        );
+
+        $this->physicalInventoryCountService->startCount(
+            $document->id,
+            $user->id,
+        );
+
+        $document->items()->where('item_id', $item->id)->update([
+            'actual_quantity' => '80.0000',
+            'variance_quantity' => '-20.0000',
+            'remarks' => 'Stock shortage found during count',
+        ]);
+
+        $document->update([
+            'imported_file_name' => 'pic-test.xlsx',
+            'imported_at' => now(),
+        ]);
+
+        $postedDocument = $this->physicalInventoryCountService->postCount(
+            $document->id,
+            $user->id,
+        );
+
+        $this->assertSame('POSTED', $postedDocument->status);
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+            'quantity' => '80.0000',
+        ]);
+
+        $this->assertDatabaseHas('inventory_transactions', [
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+            'transaction_type' => 'ADJUSTMENT_OUT',
+            'reference_number' => $document->count_number,
+            'quantity_in' => '0.0000',
+            'quantity_out' => '20.0000',
+            'created_by' => $user->id,
+        ]);
+    }
+
+
+    public function test_it_prevents_posting_the_same_count_twice(): void
+    {
+        $user = User::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $item = Item::factory()->create();
+
+        app(InventoryService::class)->recordMovement(
+            itemId: $item->id,
+            warehouseId: $warehouse->id,
+            transactionType: 'RECEIPT',
+            direction: 'IN',
+            quantity: '100.0000',
+            referenceNumber: 'GR-PIC-POST-003',
+            createdBy: $user->id,
+        );
+
+        $document = $this->physicalInventoryCountService->createDraft(
+            $this->validDocumentData($warehouse),
+            $user->id,
+        );
+
+        $this->physicalInventoryCountService->startCount(
+            $document->id,
+            $user->id,
+        );
+
+        $document->items()->where('item_id', $item->id)->update([
+            'actual_quantity' => '110.0000',
+            'variance_quantity' => '10.0000',
+            'remarks' => 'Additional stock found during count',
+        ]);
+
+        $document->update([
+            'imported_file_name' => 'pic-test.xlsx',
+            'imported_at' => now(),
+        ]);
+
+        $this->physicalInventoryCountService->postCount(
+            $document->id,
+            $user->id,
+        );
+
+        try {
+            $this->physicalInventoryCountService->postCount(
+                $document->id,
+                $user->id,
+            );
+
+            $this->fail('Expected a posted count to be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+            'quantity' => '110.0000',
+        ]);
+
+        $this->assertDatabaseCount('inventory_transactions', 2);
+    }
+
+
 }

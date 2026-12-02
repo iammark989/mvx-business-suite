@@ -104,7 +104,8 @@ class HandleInertiaRequests extends Middleware
 
                         // Physical Inventory Counts
                         'physical-inventory-counts.view',
-
+                        'physical-inventory-counts.post',
+                        
                         // Items
                         'items.view',
                         'items.create',

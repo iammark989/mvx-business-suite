@@ -192,7 +192,7 @@ class PhysicalInventoryCountController extends Controller
         PhysicalInventoryCount $physicalInventoryCount,
         PhysicalInventoryCountService $physicalInventoryCountService
     ): RedirectResponse {
-        Gate::authorize('physical-inventory-counts.view');
+        Gate::authorize('physical-inventory-counts.post');
 
         $physicalInventoryCountService->postCount(
             $physicalInventoryCount->id,

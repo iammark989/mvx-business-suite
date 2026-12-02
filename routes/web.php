@@ -411,6 +411,6 @@ Route::middleware(['auth', 'verified'])
             'inventory/physical-inventory-counts/{physicalInventoryCount}/post',
             [PhysicalInventoryCountController::class, 'post']
         )
-            ->middleware('can:physical-inventory-counts.view')
+            ->middleware('can:physical-inventory-counts.post')
             ->name('physical-inventory-counts.post');
     });

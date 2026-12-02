@@ -116,6 +116,8 @@ class PermissionSeeder extends Seeder
 
             // Physical Inventory Counts
             'physical-inventory-counts.view',
+            'physical-inventory-counts.post',
+            
 
             // Sales Orders
             'sales-orders.view',
@@ -245,6 +247,7 @@ class PermissionSeeder extends Seeder
 
                 // Physical Inventory Counts
                 'physical-inventory-counts.view',
+                'physical-inventory-counts.post',
 
                 'sales-orders.view',
                 'sales-orders.create',
@@ -337,6 +340,7 @@ class PermissionSeeder extends Seeder
 
                 // Physical Inventory Counts
                 'physical-inventory-counts.view',
+                'physical-inventory-counts.post',
 
                 'sales-orders.view',
                 'sales-orders.create',

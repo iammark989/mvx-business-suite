@@ -58,9 +58,15 @@ export default function Index({ items, filters }: PageProps) {
     const [search, setSearch] = useState(filters.search ?? '');
     const [status, setStatus] = useState(filters.status ?? 'all');
 
+    const [showImportModal, setShowImportModal] = useState(false);
+    const [importFile, setImportFile] = useState<File | null>(null);
+    const [isImporting, setIsImporting] = useState(false);
+
     const canCreate = auth.permissions.includes('items.create');
     const canUpdate = auth.permissions.includes('items.update');
     const canManageStatus = auth.permissions.includes('items.manage-status');
+    
+    const canImport = auth.permissions.includes('items.import');
 
     function applyFilters(
         nextSearch: string = search,
@@ -98,6 +104,29 @@ export default function Index({ items, filters }: PageProps) {
                 preserveScroll: true,
             },
         );
+    }
+
+    function submitImport() {
+        if (!importFile) {
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', importFile);
+
+        setIsImporting(true);
+
+        router.post('/admin/items/import', formData, {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                setShowImportModal(false);
+                setImportFile(null);
+            },
+            onFinish: () => {
+                setIsImporting(false);
+            },
+        });
     }
 
     function renderStatus(item: Item) {
@@ -164,14 +193,35 @@ export default function Index({ items, filters }: PageProps) {
                         </p>
                     </div>
 
-                    {canCreate && (
-                        <Link
-                            href="/admin/items/create"
-                            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
-                        >
-                            + Create Item
-                        </Link>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                        {canImport && (
+                            <>
+                                <a
+                                    href="/admin/items/import-template"
+                                    className="inline-flex h-9 items-center justify-center rounded-md border px-4 text-sm font-medium hover:bg-muted"
+                                >
+                                    Download Template
+                                </a>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setShowImportModal(true)}
+                                    className="inline-flex h-9 items-center justify-center rounded-md border px-4 text-sm font-medium hover:bg-muted"
+                                >
+                                    Import Items
+                                </button>
+                            </>
+                        )}
+
+                        {canCreate && (
+                            <Link
+                                href="/admin/items/create"
+                                className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+                            >
+                                + Create Item
+                            </Link>
+                        )}
+                    </div>
                 </div>
 
                 <div className="rounded-xl border bg-card">
@@ -339,6 +389,62 @@ export default function Index({ items, filters }: PageProps) {
                     </div>
                 </div>
             </div>
+          {showImportModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                    <div className="w-full max-w-lg rounded-xl border bg-card p-6 shadow-lg">
+                        <div className="mb-4">
+                            <h2 className="text-lg font-semibold">
+                                Import Item Master
+                            </h2>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                Select a completed item master import template.
+                                This import will not create inventory stock or
+                                inventory transactions.
+                            </p>
+                        </div>
+
+                        <input
+                            type="file"
+                            accept=".xlsx,.xls,.csv"
+                            onChange={(event) => {
+                                setImportFile(
+                                    event.target.files?.[0] ?? null,
+                                );
+                            }}
+                            className="w-full rounded-md border bg-background p-2 text-sm"
+                        />
+
+                        {importFile && (
+                            <p className="mt-2 text-sm text-muted-foreground">
+                                Selected: {importFile.name}
+                            </p>
+                        )}
+
+                        <div className="mt-6 flex justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setShowImportModal(false);
+                                    setImportFile(null);
+                                }}
+                                disabled={isImporting}
+                                className="inline-flex h-9 items-center justify-center rounded-md border px-4 text-sm font-medium hover:bg-muted disabled:opacity-50"
+                            >
+                                Cancel
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={submitImport}
+                                disabled={!importFile || isImporting}
+                                className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                {isImporting ? 'Importing...' : 'Upload & Import'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </>
     );
 }

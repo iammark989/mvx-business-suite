@@ -112,6 +112,7 @@ class HandleInertiaRequests extends Middleware
                         'items.update',
                         'items.manage-prices',
                         'items.manage-status',
+                        'items.import',
                         
                         // User Management
                         'users.view',

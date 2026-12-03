@@ -413,4 +413,13 @@ Route::middleware(['auth', 'verified'])
         )
             ->middleware('can:physical-inventory-counts.post')
             ->name('physical-inventory-counts.post');
+
+        Route::get('/items/import-template', [ItemController::class, 'downloadImportTemplate'])
+            ->middleware('can:items.import')
+            ->name('items.import-template');
+
+        Route::post('/items/import', [ItemController::class, 'import'])
+            ->middleware('can:items.import')
+            ->name('items.import');
+                
     });

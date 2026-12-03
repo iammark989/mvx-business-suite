@@ -45,6 +45,7 @@ class PermissionSeeder extends Seeder
             'items.update',
             'items.manage-prices',
             'items.manage-status',
+            'items.import',
 
             // Units of Measure
             'uoms.view',
@@ -186,6 +187,7 @@ class PermissionSeeder extends Seeder
                 'items.update',
                 'items.manage-prices',
                 'items.manage-status',
+                'items.import',
 
                 'uoms.view',
                 'uoms.create',
@@ -278,6 +280,7 @@ class PermissionSeeder extends Seeder
                 'items.update',
                 'items.manage-prices',
                 'items.manage-status',
+                'items.import',
 
                 'uoms.view',
                 'uoms.create',

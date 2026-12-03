@@ -9,6 +9,9 @@ use App\Models\Item;
 use App\Models\PriceType;
 use App\Models\Supplier;
 use App\Models\Uom;
+use App\Imports\ItemMasterImport;
+use App\Exports\ItemMasterImportTemplateExport;
+use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -549,5 +552,32 @@ class ItemController extends Controller
                     ? 'Item activated successfully.'
                     : 'Item deactivated successfully.'
             );
+    }
+
+    public function downloadImportTemplate()
+    {
+        Gate::authorize('items.import');
+
+        return Excel::download(
+            new ItemMasterImportTemplateExport(),
+            'item-master-import-template.xlsx'
+        );
+    }
+
+    public function import(Request $request)
+    {
+        Gate::authorize('items.import');
+
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:10240'],
+        ]);
+
+        $import = new ItemMasterImport();
+
+        Excel::import($import, $request->file('file'));
+
+        return redirect()
+            ->route('admin.items.index')
+            ->with('success', "{$import->importedCount()} items imported successfully.");
     }
 }

@@ -421,5 +421,31 @@ Route::middleware(['auth', 'verified'])
         Route::post('/items/import', [ItemController::class, 'import'])
             ->middleware('can:items.import')
             ->name('items.import');
+
+        Route::get('/items/import', [ItemController::class, 'importPage'])
+            ->middleware('can:items.import')
+            ->name('items.import-page');
+            
+        
+        // Master Data Import Hub
+        Route::get('/master-data-import', function () {
+            return Inertia::render('admin/master-data-import/index');
+        })
+            ->middleware('can:master-data-import.view')
+            ->name('master-data-import.index');
+        
+        // Category Import
+        Route::get('/categories/import-template', [CategoryController::class, 'downloadImportTemplate'])
+            ->middleware('can:categories.import')
+            ->name('categories.import-template');
+
+        Route::post('/categories/import', [CategoryController::class, 'import'])
+            ->middleware('can:categories.import')
+            ->name('categories.import');
+
+        Route::get('/categories/import', [CategoryController::class, 'importPage'])
+            ->middleware('can:categories.import')
+            ->name('categories.import-page');
+    
                 
     });

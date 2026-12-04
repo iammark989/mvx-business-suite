@@ -53,6 +53,7 @@ export function NavMain() {
     );
 
     // Business Setup
+    const canImportItems = auth.permissions.includes('items.import');
     const canViewUoms = auth.permissions.includes('uoms.view');
     const canViewCategories = auth.permissions.includes('categories.view');
     const canViewSuppliers = auth.permissions.includes('suppliers.view');
@@ -86,6 +87,7 @@ export function NavMain() {
         isBrandsSectionActive ||
         isSuppliersSectionActive ||
         isPriceTypesSectionActive ||
+        isCurrentOrParentUrl('/admin/items/import') ||
         isTaxConfigurationsSectionActive;
 
     const [inventoryOpen, setInventoryOpen] = useState(
@@ -253,7 +255,8 @@ export function NavMain() {
             {/* Purchase Orders and Goods Receipts will be added when implemented. */}
 
             {/* Business Setup */}
-            {(canViewUoms ||
+            {(canImportItems ||
+                canViewUoms ||
                 canViewCategories ||
                 canViewBrands ||
                 canViewSuppliers ||
@@ -286,6 +289,19 @@ export function NavMain() {
 
                                 <CollapsibleContent>
                                     <SidebarMenuSub>
+                                        {canImportItems && (
+                                            <SidebarMenuSubItem>
+                                                <SidebarMenuSubButton
+                                                    asChild
+                                                    isActive={isCurrentOrParentUrl('/admin/master-data-import')}
+                                                >
+                                                    <Link href="/admin/master-data-import" prefetch>
+                                                        <ClipboardList />
+                                                        <span>Master Data Import</span>
+                                                    </Link>
+                                                </SidebarMenuSubButton>
+                                            </SidebarMenuSubItem>
+                                        )}
                                         {canViewUoms && (
                                             <SidebarMenuSubItem>
                                                 <SidebarMenuSubButton

@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 /**
 * @see \App\Http\Controllers\Admin\CategoryController::index
- * @see app/Http/Controllers/Admin/CategoryController.php:17
+ * @see app/Http/Controllers/Admin/CategoryController.php:21
  * @route '/admin/categories'
  */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\CategoryController::index
- * @see app/Http/Controllers/Admin/CategoryController.php:17
+ * @see app/Http/Controllers/Admin/CategoryController.php:21
  * @route '/admin/categories'
  */
 index.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Admin\CategoryController::index
- * @see app/Http/Controllers/Admin/CategoryController.php:17
+ * @see app/Http/Controllers/Admin/CategoryController.php:21
  * @route '/admin/categories'
  */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -34,7 +34,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\Admin\CategoryController::index
- * @see app/Http/Controllers/Admin/CategoryController.php:17
+ * @see app/Http/Controllers/Admin/CategoryController.php:21
  * @route '/admin/categories'
  */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -44,7 +44,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\Admin\CategoryController::index
- * @see app/Http/Controllers/Admin/CategoryController.php:17
+ * @see app/Http/Controllers/Admin/CategoryController.php:21
  * @route '/admin/categories'
  */
     const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -54,7 +54,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\Admin\CategoryController::index
- * @see app/Http/Controllers/Admin/CategoryController.php:17
+ * @see app/Http/Controllers/Admin/CategoryController.php:21
  * @route '/admin/categories'
  */
         indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -63,7 +63,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\Admin\CategoryController::index
- * @see app/Http/Controllers/Admin/CategoryController.php:17
+ * @see app/Http/Controllers/Admin/CategoryController.php:21
  * @route '/admin/categories'
  */
         indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -79,7 +79,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     index.form = indexForm
 /**
 * @see \App\Http\Controllers\Admin\CategoryController::create
- * @see app/Http/Controllers/Admin/CategoryController.php:64
+ * @see app/Http/Controllers/Admin/CategoryController.php:68
  * @route '/admin/categories/create'
  */
 export const create = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -94,7 +94,7 @@ create.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\CategoryController::create
- * @see app/Http/Controllers/Admin/CategoryController.php:64
+ * @see app/Http/Controllers/Admin/CategoryController.php:68
  * @route '/admin/categories/create'
  */
 create.url = (options?: RouteQueryOptions) => {
@@ -103,7 +103,7 @@ create.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Admin\CategoryController::create
- * @see app/Http/Controllers/Admin/CategoryController.php:64
+ * @see app/Http/Controllers/Admin/CategoryController.php:68
  * @route '/admin/categories/create'
  */
 create.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -112,7 +112,7 @@ create.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\Admin\CategoryController::create
- * @see app/Http/Controllers/Admin/CategoryController.php:64
+ * @see app/Http/Controllers/Admin/CategoryController.php:68
  * @route '/admin/categories/create'
  */
 create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -122,7 +122,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\Admin\CategoryController::create
- * @see app/Http/Controllers/Admin/CategoryController.php:64
+ * @see app/Http/Controllers/Admin/CategoryController.php:68
  * @route '/admin/categories/create'
  */
     const createForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -132,7 +132,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\Admin\CategoryController::create
- * @see app/Http/Controllers/Admin/CategoryController.php:64
+ * @see app/Http/Controllers/Admin/CategoryController.php:68
  * @route '/admin/categories/create'
  */
         createForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -141,7 +141,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\Admin\CategoryController::create
- * @see app/Http/Controllers/Admin/CategoryController.php:64
+ * @see app/Http/Controllers/Admin/CategoryController.php:68
  * @route '/admin/categories/create'
  */
         createForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -157,7 +157,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     create.form = createForm
 /**
 * @see \App\Http\Controllers\Admin\CategoryController::store
- * @see app/Http/Controllers/Admin/CategoryController.php:82
+ * @see app/Http/Controllers/Admin/CategoryController.php:86
  * @route '/admin/categories'
  */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -172,7 +172,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\CategoryController::store
- * @see app/Http/Controllers/Admin/CategoryController.php:82
+ * @see app/Http/Controllers/Admin/CategoryController.php:86
  * @route '/admin/categories'
  */
 store.url = (options?: RouteQueryOptions) => {
@@ -181,7 +181,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Admin\CategoryController::store
- * @see app/Http/Controllers/Admin/CategoryController.php:82
+ * @see app/Http/Controllers/Admin/CategoryController.php:86
  * @route '/admin/categories'
  */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -191,7 +191,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\Admin\CategoryController::store
- * @see app/Http/Controllers/Admin/CategoryController.php:82
+ * @see app/Http/Controllers/Admin/CategoryController.php:86
  * @route '/admin/categories'
  */
     const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -201,7 +201,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\Admin\CategoryController::store
- * @see app/Http/Controllers/Admin/CategoryController.php:82
+ * @see app/Http/Controllers/Admin/CategoryController.php:86
  * @route '/admin/categories'
  */
         storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -212,7 +212,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     store.form = storeForm
 /**
 * @see \App\Http\Controllers\Admin\CategoryController::edit
- * @see app/Http/Controllers/Admin/CategoryController.php:120
+ * @see app/Http/Controllers/Admin/CategoryController.php:124
  * @route '/admin/categories/{category}/edit'
  */
 export const edit = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -227,7 +227,7 @@ edit.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\CategoryController::edit
- * @see app/Http/Controllers/Admin/CategoryController.php:120
+ * @see app/Http/Controllers/Admin/CategoryController.php:124
  * @route '/admin/categories/{category}/edit'
  */
 edit.url = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -260,7 +260,7 @@ edit.url = (args: { category: number | { id: number } } | [category: number | { 
 
 /**
 * @see \App\Http\Controllers\Admin\CategoryController::edit
- * @see app/Http/Controllers/Admin/CategoryController.php:120
+ * @see app/Http/Controllers/Admin/CategoryController.php:124
  * @route '/admin/categories/{category}/edit'
  */
 edit.get = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -269,7 +269,7 @@ edit.get = (args: { category: number | { id: number } } | [category: number | { 
 })
 /**
 * @see \App\Http\Controllers\Admin\CategoryController::edit
- * @see app/Http/Controllers/Admin/CategoryController.php:120
+ * @see app/Http/Controllers/Admin/CategoryController.php:124
  * @route '/admin/categories/{category}/edit'
  */
 edit.head = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -279,7 +279,7 @@ edit.head = (args: { category: number | { id: number } } | [category: number | {
 
     /**
 * @see \App\Http\Controllers\Admin\CategoryController::edit
- * @see app/Http/Controllers/Admin/CategoryController.php:120
+ * @see app/Http/Controllers/Admin/CategoryController.php:124
  * @route '/admin/categories/{category}/edit'
  */
     const editForm = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -289,7 +289,7 @@ edit.head = (args: { category: number | { id: number } } | [category: number | {
 
             /**
 * @see \App\Http\Controllers\Admin\CategoryController::edit
- * @see app/Http/Controllers/Admin/CategoryController.php:120
+ * @see app/Http/Controllers/Admin/CategoryController.php:124
  * @route '/admin/categories/{category}/edit'
  */
         editForm.get = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -298,7 +298,7 @@ edit.head = (args: { category: number | { id: number } } | [category: number | {
         })
             /**
 * @see \App\Http\Controllers\Admin\CategoryController::edit
- * @see app/Http/Controllers/Admin/CategoryController.php:120
+ * @see app/Http/Controllers/Admin/CategoryController.php:124
  * @route '/admin/categories/{category}/edit'
  */
         editForm.head = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -314,7 +314,7 @@ edit.head = (args: { category: number | { id: number } } | [category: number | {
     edit.form = editForm
 /**
 * @see \App\Http\Controllers\Admin\CategoryController::update
- * @see app/Http/Controllers/Admin/CategoryController.php:148
+ * @see app/Http/Controllers/Admin/CategoryController.php:152
  * @route '/admin/categories/{category}'
  */
 export const update = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -329,7 +329,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\CategoryController::update
- * @see app/Http/Controllers/Admin/CategoryController.php:148
+ * @see app/Http/Controllers/Admin/CategoryController.php:152
  * @route '/admin/categories/{category}'
  */
 update.url = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -362,7 +362,7 @@ update.url = (args: { category: number | { id: number } } | [category: number | 
 
 /**
 * @see \App\Http\Controllers\Admin\CategoryController::update
- * @see app/Http/Controllers/Admin/CategoryController.php:148
+ * @see app/Http/Controllers/Admin/CategoryController.php:152
  * @route '/admin/categories/{category}'
  */
 update.put = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -372,7 +372,7 @@ update.put = (args: { category: number | { id: number } } | [category: number | 
 
     /**
 * @see \App\Http\Controllers\Admin\CategoryController::update
- * @see app/Http/Controllers/Admin/CategoryController.php:148
+ * @see app/Http/Controllers/Admin/CategoryController.php:152
  * @route '/admin/categories/{category}'
  */
     const updateForm = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -387,7 +387,7 @@ update.put = (args: { category: number | { id: number } } | [category: number | 
 
             /**
 * @see \App\Http\Controllers\Admin\CategoryController::update
- * @see app/Http/Controllers/Admin/CategoryController.php:148
+ * @see app/Http/Controllers/Admin/CategoryController.php:152
  * @route '/admin/categories/{category}'
  */
         updateForm.put = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -403,7 +403,7 @@ update.put = (args: { category: number | { id: number } } | [category: number | 
     update.form = updateForm
 /**
 * @see \App\Http\Controllers\Admin\CategoryController::updateStatus
- * @see app/Http/Controllers/Admin/CategoryController.php:189
+ * @see app/Http/Controllers/Admin/CategoryController.php:193
  * @route '/admin/categories/{category}/status'
  */
 export const updateStatus = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -418,7 +418,7 @@ updateStatus.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\CategoryController::updateStatus
- * @see app/Http/Controllers/Admin/CategoryController.php:189
+ * @see app/Http/Controllers/Admin/CategoryController.php:193
  * @route '/admin/categories/{category}/status'
  */
 updateStatus.url = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -451,7 +451,7 @@ updateStatus.url = (args: { category: number | { id: number } } | [category: num
 
 /**
 * @see \App\Http\Controllers\Admin\CategoryController::updateStatus
- * @see app/Http/Controllers/Admin/CategoryController.php:189
+ * @see app/Http/Controllers/Admin/CategoryController.php:193
  * @route '/admin/categories/{category}/status'
  */
 updateStatus.patch = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -461,7 +461,7 @@ updateStatus.patch = (args: { category: number | { id: number } } | [category: n
 
     /**
 * @see \App\Http\Controllers\Admin\CategoryController::updateStatus
- * @see app/Http/Controllers/Admin/CategoryController.php:189
+ * @see app/Http/Controllers/Admin/CategoryController.php:193
  * @route '/admin/categories/{category}/status'
  */
     const updateStatusForm = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -476,7 +476,7 @@ updateStatus.patch = (args: { category: number | { id: number } } | [category: n
 
             /**
 * @see \App\Http\Controllers\Admin\CategoryController::updateStatus
- * @see app/Http/Controllers/Admin/CategoryController.php:189
+ * @see app/Http/Controllers/Admin/CategoryController.php:193
  * @route '/admin/categories/{category}/status'
  */
         updateStatusForm.patch = (args: { category: number | { id: number } } | [category: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -490,6 +490,217 @@ updateStatus.patch = (args: { category: number | { id: number } } | [category: n
         })
     
     updateStatus.form = updateStatusForm
+/**
+* @see \App\Http\Controllers\Admin\CategoryController::importTemplate
+ * @see app/Http/Controllers/Admin/CategoryController.php:238
+ * @route '/admin/categories/import-template'
+ */
+export const importTemplate = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: importTemplate.url(options),
+    method: 'get',
+})
+
+importTemplate.definition = {
+    methods: ["get","head"],
+    url: '/admin/categories/import-template',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\Admin\CategoryController::importTemplate
+ * @see app/Http/Controllers/Admin/CategoryController.php:238
+ * @route '/admin/categories/import-template'
+ */
+importTemplate.url = (options?: RouteQueryOptions) => {
+    return importTemplate.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Admin\CategoryController::importTemplate
+ * @see app/Http/Controllers/Admin/CategoryController.php:238
+ * @route '/admin/categories/import-template'
+ */
+importTemplate.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: importTemplate.url(options),
+    method: 'get',
+})
+/**
+* @see \App\Http\Controllers\Admin\CategoryController::importTemplate
+ * @see app/Http/Controllers/Admin/CategoryController.php:238
+ * @route '/admin/categories/import-template'
+ */
+importTemplate.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: importTemplate.url(options),
+    method: 'head',
+})
+
+    /**
+* @see \App\Http\Controllers\Admin\CategoryController::importTemplate
+ * @see app/Http/Controllers/Admin/CategoryController.php:238
+ * @route '/admin/categories/import-template'
+ */
+    const importTemplateForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: importTemplate.url(options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Admin\CategoryController::importTemplate
+ * @see app/Http/Controllers/Admin/CategoryController.php:238
+ * @route '/admin/categories/import-template'
+ */
+        importTemplateForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: importTemplate.url(options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Admin\CategoryController::importTemplate
+ * @see app/Http/Controllers/Admin/CategoryController.php:238
+ * @route '/admin/categories/import-template'
+ */
+        importTemplateForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: importTemplate.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    importTemplate.form = importTemplateForm
+/**
+* @see \App\Http\Controllers\Admin\CategoryController::importMethod
+ * @see app/Http/Controllers/Admin/CategoryController.php:251
+ * @route '/admin/categories/import'
+ */
+export const importMethod = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: importMethod.url(options),
+    method: 'post',
+})
+
+importMethod.definition = {
+    methods: ["post"],
+    url: '/admin/categories/import',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\Admin\CategoryController::importMethod
+ * @see app/Http/Controllers/Admin/CategoryController.php:251
+ * @route '/admin/categories/import'
+ */
+importMethod.url = (options?: RouteQueryOptions) => {
+    return importMethod.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Admin\CategoryController::importMethod
+ * @see app/Http/Controllers/Admin/CategoryController.php:251
+ * @route '/admin/categories/import'
+ */
+importMethod.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: importMethod.url(options),
+    method: 'post',
+})
+
+    /**
+* @see \App\Http\Controllers\Admin\CategoryController::importMethod
+ * @see app/Http/Controllers/Admin/CategoryController.php:251
+ * @route '/admin/categories/import'
+ */
+    const importMethodForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: importMethod.url(options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Admin\CategoryController::importMethod
+ * @see app/Http/Controllers/Admin/CategoryController.php:251
+ * @route '/admin/categories/import'
+ */
+        importMethodForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: importMethod.url(options),
+            method: 'post',
+        })
+    
+    importMethod.form = importMethodForm
+/**
+* @see \App\Http\Controllers\Admin\CategoryController::importPage
+ * @see app/Http/Controllers/Admin/CategoryController.php:228
+ * @route '/admin/categories/import'
+ */
+export const importPage = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: importPage.url(options),
+    method: 'get',
+})
+
+importPage.definition = {
+    methods: ["get","head"],
+    url: '/admin/categories/import',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\Admin\CategoryController::importPage
+ * @see app/Http/Controllers/Admin/CategoryController.php:228
+ * @route '/admin/categories/import'
+ */
+importPage.url = (options?: RouteQueryOptions) => {
+    return importPage.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Admin\CategoryController::importPage
+ * @see app/Http/Controllers/Admin/CategoryController.php:228
+ * @route '/admin/categories/import'
+ */
+importPage.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: importPage.url(options),
+    method: 'get',
+})
+/**
+* @see \App\Http\Controllers\Admin\CategoryController::importPage
+ * @see app/Http/Controllers/Admin/CategoryController.php:228
+ * @route '/admin/categories/import'
+ */
+importPage.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: importPage.url(options),
+    method: 'head',
+})
+
+    /**
+* @see \App\Http\Controllers\Admin\CategoryController::importPage
+ * @see app/Http/Controllers/Admin/CategoryController.php:228
+ * @route '/admin/categories/import'
+ */
+    const importPageForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: importPage.url(options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Admin\CategoryController::importPage
+ * @see app/Http/Controllers/Admin/CategoryController.php:228
+ * @route '/admin/categories/import'
+ */
+        importPageForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: importPage.url(options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Admin\CategoryController::importPage
+ * @see app/Http/Controllers/Admin/CategoryController.php:228
+ * @route '/admin/categories/import'
+ */
+        importPageForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: importPage.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    importPage.form = importPageForm
 const categories = {
     index: Object.assign(index, index),
 create: Object.assign(create, create),
@@ -497,6 +708,9 @@ store: Object.assign(store, store),
 edit: Object.assign(edit, edit),
 update: Object.assign(update, update),
 updateStatus: Object.assign(updateStatus, updateStatus),
+importTemplate: Object.assign(importTemplate, importTemplate),
+import: Object.assign(importMethod, importMethod),
+importPage: Object.assign(importPage, importPage),
 }
 
 export default categories

@@ -623,6 +623,84 @@ importMethod.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
         })
     
     importMethod.form = importMethodForm
+/**
+* @see \App\Http\Controllers\Admin\ItemController::importPage
+ * @see app/Http/Controllers/Admin/ItemController.php:584
+ * @route '/admin/items/import'
+ */
+export const importPage = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: importPage.url(options),
+    method: 'get',
+})
+
+importPage.definition = {
+    methods: ["get","head"],
+    url: '/admin/items/import',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\Admin\ItemController::importPage
+ * @see app/Http/Controllers/Admin/ItemController.php:584
+ * @route '/admin/items/import'
+ */
+importPage.url = (options?: RouteQueryOptions) => {
+    return importPage.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Admin\ItemController::importPage
+ * @see app/Http/Controllers/Admin/ItemController.php:584
+ * @route '/admin/items/import'
+ */
+importPage.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: importPage.url(options),
+    method: 'get',
+})
+/**
+* @see \App\Http\Controllers\Admin\ItemController::importPage
+ * @see app/Http/Controllers/Admin/ItemController.php:584
+ * @route '/admin/items/import'
+ */
+importPage.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: importPage.url(options),
+    method: 'head',
+})
+
+    /**
+* @see \App\Http\Controllers\Admin\ItemController::importPage
+ * @see app/Http/Controllers/Admin/ItemController.php:584
+ * @route '/admin/items/import'
+ */
+    const importPageForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: importPage.url(options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Admin\ItemController::importPage
+ * @see app/Http/Controllers/Admin/ItemController.php:584
+ * @route '/admin/items/import'
+ */
+        importPageForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: importPage.url(options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Admin\ItemController::importPage
+ * @see app/Http/Controllers/Admin/ItemController.php:584
+ * @route '/admin/items/import'
+ */
+        importPageForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: importPage.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    importPage.form = importPageForm
 const items = {
     index: Object.assign(index, index),
 create: Object.assign(create, create),
@@ -632,6 +710,7 @@ update: Object.assign(update, update),
 updateStatus: Object.assign(updateStatus, updateStatus),
 importTemplate: Object.assign(importTemplate, importTemplate),
 import: Object.assign(importMethod, importMethod),
+importPage: Object.assign(importPage, importPage),
 }
 
 export default items

@@ -65,6 +65,7 @@ class HandleInertiaRequests extends Middleware
                         'categories.create',
                         'categories.update',
                         'categories.manage-status',
+                        'categories.import',
 
                         // Suppliers
                         'suppliers.view',
@@ -113,6 +114,7 @@ class HandleInertiaRequests extends Middleware
                         'items.manage-prices',
                         'items.manage-status',
                         'items.import',
+                        'master-data-import.view',
                         
                         // User Management
                         'users.view',

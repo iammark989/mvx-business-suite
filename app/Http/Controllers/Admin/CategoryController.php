@@ -3,6 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Exports\CategoryImportTemplateExport;
+use App\Imports\CategoryImport;
+use Illuminate\Validation\ValidationException;
+use Maatwebsite\Excel\Facades\Excel;
 use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -216,4 +220,58 @@ class CategoryController extends Controller
                     : 'Category deactivated successfully.'
             );
     }
+
+
+    /**
+     * Show the category import page.
+     */
+    public function importPage()
+    {
+        Gate::authorize('categories.import');
+
+        return Inertia::render('admin/categories/import');
+    }
+
+    /**
+     * Download the category import template.
+     */
+    public function downloadImportTemplate()
+    {
+        Gate::authorize('categories.import');
+
+        return Excel::download(
+            new CategoryImportTemplateExport(),
+            'category-import-template.xlsx'
+        );
+    }
+
+    /**
+     * Import categories from an Excel or CSV file.
+     */
+    public function import(Request $request)
+    {
+        Gate::authorize('categories.import');
+
+        $validated = $request->validate([
+            'file' => [
+                'required',
+                'file',
+                'mimes:xlsx,xls,csv',
+                'max:10240',
+            ],
+        ]);
+
+        $categoryImport = new CategoryImport();
+
+        Excel::import($categoryImport, $validated['file']);
+
+        return redirect()
+            ->route('master-data-import.index')
+            ->with(
+                'success',
+                $categoryImport->getImportedCount()
+                    . ' categories imported successfully.'
+            );
+    }
+
 }

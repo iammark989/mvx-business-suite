@@ -580,4 +580,11 @@ class ItemController extends Controller
             ->route('admin.items.index')
             ->with('success', "{$import->importedCount()} items imported successfully.");
     }
+
+    public function importPage()
+    {
+        Gate::authorize('items.import');
+
+        return Inertia::render('admin/items/import');
+    }
 }

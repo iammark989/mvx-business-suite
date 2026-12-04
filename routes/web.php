@@ -446,6 +446,31 @@ Route::middleware(['auth', 'verified'])
         Route::get('/categories/import', [CategoryController::class, 'importPage'])
             ->middleware('can:categories.import')
             ->name('categories.import-page');
-    
+        
+        // Brands Import    
+        Route::get('/brands/import-template', [BrandController::class, 'downloadImportTemplate'])
+            ->middleware('can:brands.import')
+            ->name('brands.import-template');
+
+        Route::post('/brands/import', [BrandController::class, 'import'])
+            ->middleware('can:brands.import')
+            ->name('brands.import');
+
+        Route::get('/brands/import', [BrandController::class, 'importPage'])
+            ->middleware('can:brands.import')
+            ->name('brands.import-page');    
+
+        // Suppliers Import    
+        Route::get('/suppliers/import-template', [SupplierController::class, 'downloadImportTemplate'])
+            ->middleware('can:suppliers.import')
+            ->name('suppliers.import-template');
+
+        Route::post('/suppliers/import', [SupplierController::class, 'import'])
+            ->middleware('can:suppliers.import')
+            ->name('suppliers.import');
+
+        Route::get('/suppliers/import', [SupplierController::class, 'importPage'])
+            ->middleware('can:suppliers.import')
+            ->name('suppliers.import-page');    
                 
     });

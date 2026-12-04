@@ -70,11 +70,11 @@ export default function ImportItems() {
                             Download Template
                         </a>
 
-                        <Link
-                            href="/admin/items"
+                         <Link
+                            href="/admin/master-data-import"
                             className="inline-flex h-9 items-center justify-center rounded-md border px-4 text-sm font-medium hover:bg-muted"
                         >
-                            Back to Item Master
+                            Back to Master Data Import
                         </Link>
                     </div>
 

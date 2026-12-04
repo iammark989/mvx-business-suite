@@ -12,16 +12,16 @@ const importModules = [
     {
         title: 'Brands',
         description: 'Import brand records used by your item master.',
-        href: '#',
+        href: '/admin/brands/import',
         icon: Tag,
-        status: 'Coming Soon',
+        status: 'Available',
     },
     {
         title: 'Suppliers',
         description: 'Import supplier records before importing items.',
-        href: '#',
+        href: '/admin/suppliers/import',
         icon: Truck,
-        status: 'Coming Soon',
+        status: 'Available',
     },
     {
         title: 'Items',

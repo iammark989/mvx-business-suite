@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exports\SupplierImportTemplateExport;
+use App\Imports\SupplierImport;
+use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Controllers\Controller;
 use App\Models\Supplier;
 use Illuminate\Http\Request;
@@ -187,5 +190,48 @@ class SupplierController extends Controller
         return redirect()
             ->back()
             ->with('success', $message);
+    }
+
+     public function importPage()
+    {
+        Gate::authorize('suppliers.import');
+
+        return Inertia::render('admin/suppliers/import');
+    }
+
+    public function downloadImportTemplate()
+    {
+        Gate::authorize('suppliers.import');
+
+        return Excel::download(
+            new SupplierImportTemplateExport(),
+            'supplier-import-template.xlsx'
+        );
+    }
+
+    public function import(Request $request)
+    {
+        Gate::authorize('suppliers.import');
+
+        $validated = $request->validate([
+            'file' => [
+                'required',
+                'file',
+                'mimes:xlsx,xls,csv',
+                'max:10240',
+            ],
+        ]);
+
+        $supplierImport = new SupplierImport();
+
+        Excel::import($supplierImport, $validated['file']);
+
+        return redirect()
+            ->route('master-data-import.index')
+            ->with(
+                'success',
+                $supplierImport->getImportedCount()
+                    . ' Suppliers imported successfully.'
+            );
     }
 }

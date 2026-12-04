@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exports\BrandImportTemplateExport;
+use App\Imports\BrandImport;
+use Illuminate\Support\Facades\Gate;
+use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Controllers\Controller;
 use App\Models\Brand;
 use Illuminate\Http\Request;
@@ -96,4 +100,49 @@ class BrandController extends Controller
             ->route('brands.index')
             ->with('success', 'Brand status updated successfully.');
     }
+
+
+    public function importPage()
+    {
+        Gate::authorize('brands.import');
+
+        return Inertia::render('admin/brands/import');
+    }
+
+    public function downloadImportTemplate()
+    {
+        Gate::authorize('brands.import');
+
+        return Excel::download(
+            new BrandImportTemplateExport(),
+            'brand-import-template.xlsx'
+        );
+    }
+
+    public function import(Request $request)
+    {
+        Gate::authorize('brands.import');
+
+        $validated = $request->validate([
+            'file' => [
+                'required',
+                'file',
+                'mimes:xlsx,xls,csv',
+                'max:10240',
+            ],
+        ]);
+
+        $brandImport = new BrandImport();
+
+        Excel::import($brandImport, $validated['file']);
+
+        return redirect()
+            ->route('master-data-import.index')
+            ->with(
+                'success',
+                $brandImport->getImportedCount()
+                    . ' brands imported successfully.'
+            );
+    }
+
 }

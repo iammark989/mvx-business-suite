@@ -72,12 +72,14 @@ class HandleInertiaRequests extends Middleware
                         'suppliers.create',
                         'suppliers.update',
                         'suppliers.manage-status',
+                        'suppliers.import',
 
                         // Brands
                         'brands.view',
                         'brands.create',
                         'brands.update',
                         'brands.manage-status',
+                        'brands.import',
 
                         // Price
                         'price-types.view',

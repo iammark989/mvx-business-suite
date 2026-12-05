@@ -212,7 +212,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     store.form = storeForm
 /**
 * @see \App\Http\Controllers\Admin\ItemController::edit
- * @see app/Http/Controllers/Admin/ItemController.php:250
+ * @see app/Http/Controllers/Admin/ItemController.php:290
  * @route '/admin/items/{item}/edit'
  */
 export const edit = (args: { item: number | { id: number } } | [item: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -227,7 +227,7 @@ edit.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\ItemController::edit
- * @see app/Http/Controllers/Admin/ItemController.php:250
+ * @see app/Http/Controllers/Admin/ItemController.php:290
  * @route '/admin/items/{item}/edit'
  */
 edit.url = (args: { item: number | { id: number } } | [item: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -260,7 +260,7 @@ edit.url = (args: { item: number | { id: number } } | [item: number | { id: numb
 
 /**
 * @see \App\Http\Controllers\Admin\ItemController::edit
- * @see app/Http/Controllers/Admin/ItemController.php:250
+ * @see app/Http/Controllers/Admin/ItemController.php:290
  * @route '/admin/items/{item}/edit'
  */
 edit.get = (args: { item: number | { id: number } } | [item: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -269,7 +269,7 @@ edit.get = (args: { item: number | { id: number } } | [item: number | { id: numb
 })
 /**
 * @see \App\Http\Controllers\Admin\ItemController::edit
- * @see app/Http/Controllers/Admin/ItemController.php:250
+ * @see app/Http/Controllers/Admin/ItemController.php:290
  * @route '/admin/items/{item}/edit'
  */
 edit.head = (args: { item: number | { id: number } } | [item: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -279,7 +279,7 @@ edit.head = (args: { item: number | { id: number } } | [item: number | { id: num
 
     /**
 * @see \App\Http\Controllers\Admin\ItemController::edit
- * @see app/Http/Controllers/Admin/ItemController.php:250
+ * @see app/Http/Controllers/Admin/ItemController.php:290
  * @route '/admin/items/{item}/edit'
  */
     const editForm = (args: { item: number | { id: number } } | [item: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -289,7 +289,7 @@ edit.head = (args: { item: number | { id: number } } | [item: number | { id: num
 
             /**
 * @see \App\Http\Controllers\Admin\ItemController::edit
- * @see app/Http/Controllers/Admin/ItemController.php:250
+ * @see app/Http/Controllers/Admin/ItemController.php:290
  * @route '/admin/items/{item}/edit'
  */
         editForm.get = (args: { item: number | { id: number } } | [item: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -298,7 +298,7 @@ edit.head = (args: { item: number | { id: number } } | [item: number | { id: num
         })
             /**
 * @see \App\Http\Controllers\Admin\ItemController::edit
- * @see app/Http/Controllers/Admin/ItemController.php:250
+ * @see app/Http/Controllers/Admin/ItemController.php:290
  * @route '/admin/items/{item}/edit'
  */
         editForm.head = (args: { item: number | { id: number } } | [item: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -314,7 +314,7 @@ edit.head = (args: { item: number | { id: number } } | [item: number | { id: num
     edit.form = editForm
 /**
 * @see \App\Http\Controllers\Admin\ItemController::update
- * @see app/Http/Controllers/Admin/ItemController.php:320
+ * @see app/Http/Controllers/Admin/ItemController.php:365
  * @route '/admin/items/{item}'
  */
 export const update = (args: { item: number | { id: number } } | [item: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -329,7 +329,7 @@ update.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\ItemController::update
- * @see app/Http/Controllers/Admin/ItemController.php:320
+ * @see app/Http/Controllers/Admin/ItemController.php:365
  * @route '/admin/items/{item}'
  */
 update.url = (args: { item: number | { id: number } } | [item: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -362,7 +362,7 @@ update.url = (args: { item: number | { id: number } } | [item: number | { id: nu
 
 /**
 * @see \App\Http\Controllers\Admin\ItemController::update
- * @see app/Http/Controllers/Admin/ItemController.php:320
+ * @see app/Http/Controllers/Admin/ItemController.php:365
  * @route '/admin/items/{item}'
  */
 update.put = (args: { item: number | { id: number } } | [item: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'put'> => ({
@@ -372,7 +372,7 @@ update.put = (args: { item: number | { id: number } } | [item: number | { id: nu
 
     /**
 * @see \App\Http\Controllers\Admin\ItemController::update
- * @see app/Http/Controllers/Admin/ItemController.php:320
+ * @see app/Http/Controllers/Admin/ItemController.php:365
  * @route '/admin/items/{item}'
  */
     const updateForm = (args: { item: number | { id: number } } | [item: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -387,7 +387,7 @@ update.put = (args: { item: number | { id: number } } | [item: number | { id: nu
 
             /**
 * @see \App\Http\Controllers\Admin\ItemController::update
- * @see app/Http/Controllers/Admin/ItemController.php:320
+ * @see app/Http/Controllers/Admin/ItemController.php:365
  * @route '/admin/items/{item}'
  */
         updateForm.put = (args: { item: number | { id: number } } | [item: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -403,7 +403,7 @@ update.put = (args: { item: number | { id: number } } | [item: number | { id: nu
     update.form = updateForm
 /**
 * @see \App\Http\Controllers\Admin\ItemController::updateStatus
- * @see app/Http/Controllers/Admin/ItemController.php:539
+ * @see app/Http/Controllers/Admin/ItemController.php:729
  * @route '/admin/items/{item}/status'
  */
 export const updateStatus = (args: { item: number | { id: number } } | [item: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -418,7 +418,7 @@ updateStatus.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\ItemController::updateStatus
- * @see app/Http/Controllers/Admin/ItemController.php:539
+ * @see app/Http/Controllers/Admin/ItemController.php:729
  * @route '/admin/items/{item}/status'
  */
 updateStatus.url = (args: { item: number | { id: number } } | [item: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -451,7 +451,7 @@ updateStatus.url = (args: { item: number | { id: number } } | [item: number | { 
 
 /**
 * @see \App\Http\Controllers\Admin\ItemController::updateStatus
- * @see app/Http/Controllers/Admin/ItemController.php:539
+ * @see app/Http/Controllers/Admin/ItemController.php:729
  * @route '/admin/items/{item}/status'
  */
 updateStatus.patch = (args: { item: number | { id: number } } | [item: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'patch'> => ({
@@ -461,7 +461,7 @@ updateStatus.patch = (args: { item: number | { id: number } } | [item: number | 
 
     /**
 * @see \App\Http\Controllers\Admin\ItemController::updateStatus
- * @see app/Http/Controllers/Admin/ItemController.php:539
+ * @see app/Http/Controllers/Admin/ItemController.php:729
  * @route '/admin/items/{item}/status'
  */
     const updateStatusForm = (args: { item: number | { id: number } } | [item: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -476,7 +476,7 @@ updateStatus.patch = (args: { item: number | { id: number } } | [item: number | 
 
             /**
 * @see \App\Http\Controllers\Admin\ItemController::updateStatus
- * @see app/Http/Controllers/Admin/ItemController.php:539
+ * @see app/Http/Controllers/Admin/ItemController.php:729
  * @route '/admin/items/{item}/status'
  */
         updateStatusForm.patch = (args: { item: number | { id: number } } | [item: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -492,7 +492,7 @@ updateStatus.patch = (args: { item: number | { id: number } } | [item: number | 
     updateStatus.form = updateStatusForm
 /**
 * @see \App\Http\Controllers\Admin\ItemController::downloadImportTemplate
- * @see app/Http/Controllers/Admin/ItemController.php:557
+ * @see app/Http/Controllers/Admin/ItemController.php:747
  * @route '/admin/items/import-template'
  */
 export const downloadImportTemplate = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -507,7 +507,7 @@ downloadImportTemplate.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\ItemController::downloadImportTemplate
- * @see app/Http/Controllers/Admin/ItemController.php:557
+ * @see app/Http/Controllers/Admin/ItemController.php:747
  * @route '/admin/items/import-template'
  */
 downloadImportTemplate.url = (options?: RouteQueryOptions) => {
@@ -516,7 +516,7 @@ downloadImportTemplate.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Admin\ItemController::downloadImportTemplate
- * @see app/Http/Controllers/Admin/ItemController.php:557
+ * @see app/Http/Controllers/Admin/ItemController.php:747
  * @route '/admin/items/import-template'
  */
 downloadImportTemplate.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -525,7 +525,7 @@ downloadImportTemplate.get = (options?: RouteQueryOptions): RouteDefinition<'get
 })
 /**
 * @see \App\Http\Controllers\Admin\ItemController::downloadImportTemplate
- * @see app/Http/Controllers/Admin/ItemController.php:557
+ * @see app/Http/Controllers/Admin/ItemController.php:747
  * @route '/admin/items/import-template'
  */
 downloadImportTemplate.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -535,7 +535,7 @@ downloadImportTemplate.head = (options?: RouteQueryOptions): RouteDefinition<'he
 
     /**
 * @see \App\Http\Controllers\Admin\ItemController::downloadImportTemplate
- * @see app/Http/Controllers/Admin/ItemController.php:557
+ * @see app/Http/Controllers/Admin/ItemController.php:747
  * @route '/admin/items/import-template'
  */
     const downloadImportTemplateForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -545,7 +545,7 @@ downloadImportTemplate.head = (options?: RouteQueryOptions): RouteDefinition<'he
 
             /**
 * @see \App\Http\Controllers\Admin\ItemController::downloadImportTemplate
- * @see app/Http/Controllers/Admin/ItemController.php:557
+ * @see app/Http/Controllers/Admin/ItemController.php:747
  * @route '/admin/items/import-template'
  */
         downloadImportTemplateForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -554,7 +554,7 @@ downloadImportTemplate.head = (options?: RouteQueryOptions): RouteDefinition<'he
         })
             /**
 * @see \App\Http\Controllers\Admin\ItemController::downloadImportTemplate
- * @see app/Http/Controllers/Admin/ItemController.php:557
+ * @see app/Http/Controllers/Admin/ItemController.php:747
  * @route '/admin/items/import-template'
  */
         downloadImportTemplateForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -570,7 +570,7 @@ downloadImportTemplate.head = (options?: RouteQueryOptions): RouteDefinition<'he
     downloadImportTemplate.form = downloadImportTemplateForm
 /**
 * @see \App\Http\Controllers\Admin\ItemController::importMethod
- * @see app/Http/Controllers/Admin/ItemController.php:567
+ * @see app/Http/Controllers/Admin/ItemController.php:757
  * @route '/admin/items/import'
  */
 export const importMethod = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -585,7 +585,7 @@ importMethod.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\ItemController::importMethod
- * @see app/Http/Controllers/Admin/ItemController.php:567
+ * @see app/Http/Controllers/Admin/ItemController.php:757
  * @route '/admin/items/import'
  */
 importMethod.url = (options?: RouteQueryOptions) => {
@@ -594,7 +594,7 @@ importMethod.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Admin\ItemController::importMethod
- * @see app/Http/Controllers/Admin/ItemController.php:567
+ * @see app/Http/Controllers/Admin/ItemController.php:757
  * @route '/admin/items/import'
  */
 importMethod.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -604,7 +604,7 @@ importMethod.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\Admin\ItemController::importMethod
- * @see app/Http/Controllers/Admin/ItemController.php:567
+ * @see app/Http/Controllers/Admin/ItemController.php:757
  * @route '/admin/items/import'
  */
     const importMethodForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -614,7 +614,7 @@ importMethod.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\Admin\ItemController::importMethod
- * @see app/Http/Controllers/Admin/ItemController.php:567
+ * @see app/Http/Controllers/Admin/ItemController.php:757
  * @route '/admin/items/import'
  */
         importMethodForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -625,7 +625,7 @@ importMethod.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     importMethod.form = importMethodForm
 /**
 * @see \App\Http\Controllers\Admin\ItemController::importPage
- * @see app/Http/Controllers/Admin/ItemController.php:584
+ * @see app/Http/Controllers/Admin/ItemController.php:774
  * @route '/admin/items/import'
  */
 export const importPage = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -640,7 +640,7 @@ importPage.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\ItemController::importPage
- * @see app/Http/Controllers/Admin/ItemController.php:584
+ * @see app/Http/Controllers/Admin/ItemController.php:774
  * @route '/admin/items/import'
  */
 importPage.url = (options?: RouteQueryOptions) => {
@@ -649,7 +649,7 @@ importPage.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Admin\ItemController::importPage
- * @see app/Http/Controllers/Admin/ItemController.php:584
+ * @see app/Http/Controllers/Admin/ItemController.php:774
  * @route '/admin/items/import'
  */
 importPage.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -658,7 +658,7 @@ importPage.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\Admin\ItemController::importPage
- * @see app/Http/Controllers/Admin/ItemController.php:584
+ * @see app/Http/Controllers/Admin/ItemController.php:774
  * @route '/admin/items/import'
  */
 importPage.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -668,7 +668,7 @@ importPage.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\Admin\ItemController::importPage
- * @see app/Http/Controllers/Admin/ItemController.php:584
+ * @see app/Http/Controllers/Admin/ItemController.php:774
  * @route '/admin/items/import'
  */
     const importPageForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -678,7 +678,7 @@ importPage.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\Admin\ItemController::importPage
- * @see app/Http/Controllers/Admin/ItemController.php:584
+ * @see app/Http/Controllers/Admin/ItemController.php:774
  * @route '/admin/items/import'
  */
         importPageForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -687,7 +687,7 @@ importPage.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\Admin\ItemController::importPage
- * @see app/Http/Controllers/Admin/ItemController.php:584
+ * @see app/Http/Controllers/Admin/ItemController.php:774
  * @route '/admin/items/import'
  */
         importPageForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

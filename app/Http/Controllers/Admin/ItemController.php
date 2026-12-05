@@ -28,7 +28,7 @@ class ItemController extends Controller
 
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', 'in:active,inactive'],
+            'status' => ['nullable', 'in:all,active,inactive'],
         ]);
 
         $search = $validated['search'] ?? null;
@@ -48,11 +48,11 @@ class ItemController extends Controller
                         ->orWhere('short_description', 'like', "%{$search}%");
                 });
             })
-            ->when($status, function ($query, $status) {
-                $query->where(
-                    'is_active',
-                    $status === 'active'
-                );
+            ->when($status === 'active', function ($query) {
+                $query->where('is_active', true);
+            })
+            ->when($status === 'inactive', function ($query) {
+                $query->where('is_active', false);
             })
             ->orderBy('item_number')
             ->paginate(10)
@@ -146,6 +146,20 @@ class ItemController extends Controller
                 'gt:0',
             ],
 
+            'barcodes' => ['nullable', 'array'],
+            'barcodes.*.barcode' => [
+                'required',
+                'string',
+                'max:100',
+                'distinct',
+                'unique:item_barcodes,barcode',
+            ],
+            'barcodes.*.uom_id' => [
+                'required',
+                'integer',
+                Rule::exists('uoms', 'id')->where('is_active', true),
+            ],
+
             'default_supplier_id' => [
                 'nullable',
                 Rule::exists('suppliers', 'id')->where('is_active', true),
@@ -199,6 +213,25 @@ class ItemController extends Controller
             ]);
         }
 
+        // Barcode UOM must be the item's purchase or selling UOM.
+        $allowedBarcodeUomIds = [
+            (int) $validated['purchase_uom_id'],
+            (int) $validated['selling_uom_id'],
+        ];
+
+        foreach ($validated['barcodes'] ?? [] as $index => $barcode) {
+            if (!in_array(
+                (int) $barcode['uom_id'],
+                $allowedBarcodeUomIds,
+                true
+            )) {
+                throw ValidationException::withMessages([
+                    "barcodes.{$index}.uom_id" =>
+                        'Barcode UOM must be the item purchase or selling UOM.',
+                ]);
+            }
+        }
+
         // Same purchase and selling UOM must have equal quantities.
         if (
             (int) $validated['purchase_uom_id'] === (int) $validated['selling_uom_id']
@@ -240,6 +273,13 @@ class ItemController extends Controller
                     'price' => $price['price'],
                 ]);
             }
+
+            foreach ($validated['barcodes'] ?? [] as $barcode) {
+                $item->barcodes()->create([
+                    'barcode' => trim($barcode['barcode']),
+                    'uom_id' => $barcode['uom_id'],
+                ]);
+            }
         });
 
         return redirect()
@@ -258,6 +298,7 @@ class ItemController extends Controller
             'sellingUom',
             'defaultSupplier',
             'prices.priceType',
+            'barcodes.uom',
         ]);
 
         return Inertia::render('admin/items/edit', [
@@ -294,15 +335,19 @@ class ItemController extends Controller
             ->get(['id', 'code', 'name', 'is_active']),
 
             'uoms' => Uom::query()
-                ->where(function ($query) use ($item) {
-                    $query->where('is_active', true)
-                        ->orWhereIn('id', [
-                            $item->purchase_uom_id,
-                            $item->selling_uom_id,
-                        ]);
-                })
-                ->orderBy('code')
-                ->get(['id', 'code', 'name', 'measurement_type', 'is_active']),
+            ->where(function ($query) use ($item) {
+                $query->where('is_active', true)
+                    ->orWhereIn('id', [
+                        $item->purchase_uom_id,
+                        $item->selling_uom_id,
+                    ])
+                    ->orWhereIn(
+                        'id',
+                        $item->barcodes->pluck('uom_id')
+                    );
+            })
+            ->orderBy('code')
+            ->get(['id', 'code', 'name', 'measurement_type', 'is_active']),
 
             'priceTypes' => PriceType::query()
                 ->where(function ($query) use ($item) {
@@ -321,6 +366,23 @@ class ItemController extends Controller
     {
         Gate::authorize('items.update');
 
+
+        $barcodesInput = $request->input('barcodes');
+
+        if (is_array($barcodesInput)) {
+            foreach ($barcodesInput as $index => $barcode) {
+                if (isset($barcode['barcode'])) {
+                    $barcodesInput[$index]['barcode'] = trim(
+                        (string) $barcode['barcode']
+                    );
+                }
+            }
+
+            $request->merge([
+                'barcodes' => $barcodesInput,
+            ]);
+        }
+        
         $validated = $request->validate([
             'item_number' => [
                 'required',
@@ -389,6 +451,30 @@ class ItemController extends Controller
                 'gt:0',
             ],
 
+            'barcodes' => ['sometimes', 'array'],
+            'barcodes.*.id' => [
+                'nullable',
+                'integer',
+                'exists:item_barcodes,id',
+            ],
+            'barcodes.*.barcode' => [
+                'required',
+                'string',
+                'max:100',
+                'distinct:ignore_case',
+            ],
+            'barcodes.*.uom_id' => [
+                'required',
+                'integer',
+                Rule::exists('uoms', 'id')->where(function ($query) use ($item) {
+                    $query->where('is_active', true)
+                        ->orWhereIn(
+                            'id',
+                            $item->barcodes()->select('uom_id')
+                        );
+                }),
+            ],
+
             'weight_grams' => [
                 'nullable',
                 'numeric',
@@ -418,6 +504,76 @@ class ItemController extends Controller
                 'min:0',
             ],
         ]);
+
+        // Ensure submitted barcode IDs belong to this item.
+        $barcodeIds = collect($validated['barcodes'] ?? [])
+            ->pluck('id')
+            ->filter()
+            ->values();
+
+        if ($barcodeIds->count() !== $barcodeIds->unique()->count()) {
+            throw ValidationException::withMessages([
+                'barcodes' => 'A barcode record was submitted more than once.',
+            ]);
+        }
+
+        $ownedBarcodeIds = $item->barcodes()
+            ->whereIn('id', $barcodeIds)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id);
+
+        if ($ownedBarcodeIds->count() !== $barcodeIds->count()) {
+            throw ValidationException::withMessages([
+                'barcodes' => 'One or more barcode records do not belong to this item.',
+            ]);
+        }
+
+        // Ensure barcode values are unique across all items.
+        foreach ($validated['barcodes'] ?? [] as $index => $barcode) {
+            $existingBarcode = DB::table('item_barcodes')
+                ->where('barcode', $barcode['barcode'])
+                ->first();
+
+            if (
+                $existingBarcode &&
+                (int) $existingBarcode->id !== (int) ($barcode['id'] ?? 0)
+            ) {
+                throw ValidationException::withMessages([
+                    "barcodes.{$index}.barcode" =>
+                        'This barcode is already assigned to another item or barcode record.',
+                ]);
+            }
+        }
+
+        // Validate barcode UOM compatibility.
+        foreach ($validated['barcodes'] ?? [] as $index => $barcode) {
+            $barcodeUomId = (int) $barcode['uom_id'];
+
+            $isPurchaseOrSellingUom = in_array(
+                $barcodeUomId,
+                [
+                    (int) $validated['purchase_uom_id'],
+                    (int) $validated['selling_uom_id'],
+                ],
+                true
+            );
+
+            $isExistingUom = false;
+
+            if (!empty($barcode['id'])) {
+                $isExistingUom = $item->barcodes()
+                    ->whereKey($barcode['id'])
+                    ->where('uom_id', $barcodeUomId)
+                    ->exists();
+            }
+
+            if (!$isPurchaseOrSellingUom && !$isExistingUom) {
+                throw ValidationException::withMessages([
+                    "barcodes.{$index}.uom_id" =>
+                        'Barcode UOM must match the item purchase or selling UOM.',
+                ]);
+            }
+        }
 
         // Validate purchase and selling UOM compatibility.
         $uoms = DB::table('uoms')
@@ -502,6 +658,40 @@ class ItemController extends Controller
                     'tax_classification' => $validated['tax_classification'],
                 ]);
 
+                // Synchronize submitted barcode entries.
+                if (array_key_exists('barcodes', $validated)) {
+                    $submittedBarcodeIds = [];
+
+                    foreach ($validated['barcodes'] as $barcode) {
+                        $barcodeData = [
+                            'barcode' => $barcode['barcode'],
+                            'uom_id' => $barcode['uom_id'],
+                        ];
+
+                        if (!empty($barcode['id'])) {
+                            $item->barcodes()
+                                ->whereKey($barcode['id'])
+                                ->update($barcodeData);
+
+                            $submittedBarcodeIds[] = $barcode['id'];
+                        } else {
+                            $createdBarcode = $item->barcodes()
+                                ->create($barcodeData);
+
+                            $submittedBarcodeIds[] = $createdBarcode->id;
+                        }
+                    }
+
+                    // Remove existing barcode records that were deleted from the form.
+                    if (count($submittedBarcodeIds) > 0) {
+                        $item->barcodes()
+                            ->whereNotIn('id', $submittedBarcodeIds)
+                            ->delete();
+                    } else {
+                        $item->barcodes()->delete();
+                    }
+                }
+
                 // Only synchronize submitted price entries.
                 // Existing price records not submitted are preserved.
                 if (array_key_exists('prices', $validated)) {
@@ -577,7 +767,7 @@ class ItemController extends Controller
         Excel::import($import, $request->file('file'));
 
         return redirect()
-            ->route('admin.items.index')
+            ->route('items.index')
             ->with('success', "{$import->importedCount()} items imported successfully.");
     }
 

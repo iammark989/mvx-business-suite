@@ -8,6 +8,7 @@ use App\Models\Item;
 use App\Models\PriceType;
 use App\Models\Supplier;
 use App\Models\Uom;
+use App\Models\ItemBarcode;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -30,6 +31,7 @@ class ItemMasterImport implements ToCollection, WithHeadingRow
         $errors = [];
         $preparedItems = [];
         $seenItemNumbers = [];
+        $seenBarcodes = [];
 
         $priceTypes = PriceType::query()
             ->where('is_active', true)
@@ -81,6 +83,12 @@ class ItemMasterImport implements ToCollection, WithHeadingRow
             $data['category_code'] = trim((string) ($data['category_code'] ?? ''));
             $data['purchase_uom_code'] = trim((string) ($data['purchase_uom_code'] ?? ''));
             $data['selling_uom_code'] = trim((string) ($data['selling_uom_code'] ?? ''));
+            $data['barcode'] = trim((string) ($data['barcode'] ?? ''));
+
+            $data['barcode_uom_code'] = trim(
+                (string) ($data['barcode_uom_code'] ?? '')
+            );
+
 
             $data['brand_name'] = trim((string) ($data['brand_name'] ?? ''));
             $data['default_supplier_code'] = trim(
@@ -115,6 +123,9 @@ class ItemMasterImport implements ToCollection, WithHeadingRow
                     'gt:0',
                     'max:99999999.9999',
                 ],
+
+                'barcode' => ['nullable', 'string', 'max:100'],
+                'barcode_uom_code' => ['nullable', 'string'],
 
                 'weight_grams' => [
                     'nullable',
@@ -163,6 +174,14 @@ class ItemMasterImport implements ToCollection, WithHeadingRow
                 ) {
                     $errors[] = "Row {$rowNumber}: {$field} may have at most 4 decimal places.";
                 }
+            }
+
+            if ($data['barcode'] === '' && $data['barcode_uom_code'] !== '') {
+                $errors[] = "Row {$rowNumber}: barcode_uom_code requires a barcode.";
+            }
+
+            if ($data['barcode'] !== '' && $data['barcode_uom_code'] === '') {
+                $errors[] = "Row {$rowNumber}: barcode_uom_code is required when a barcode is provided.";
             }
 
             foreach ($priceColumns as $column => $priceType) {
@@ -254,6 +273,38 @@ class ItemMasterImport implements ToCollection, WithHeadingRow
                 }
             }
 
+            $barcodeUom = null;
+
+            if ($data['barcode'] !== '') {
+                $barcode = $data['barcode'];
+
+                if (isset($seenBarcodes[$barcode])) {
+                    $errors[] = "Row {$rowNumber}: barcode '{$barcode}' is duplicated in this file.";
+                }
+
+                $seenBarcodes[$barcode] = true;
+
+                if (ItemBarcode::where('barcode', $barcode)->exists()) {
+                    $errors[] = "Row {$rowNumber}: barcode '{$barcode}' already exists.";
+                }
+
+                $barcodeUom = $uoms->get(
+                    strtoupper($data['barcode_uom_code'])
+                );
+
+                if (! $barcodeUom) {
+                    $errors[] = "Row {$rowNumber}: barcode UOM '{$data['barcode_uom_code']}' is not found or inactive.";
+                }
+
+                if (
+                    $barcodeUom &&
+                    $sellingUom &&
+                    $barcodeUom->measurement_type !== $sellingUom->measurement_type
+                ) {
+                    $errors[] = "Row {$rowNumber}: barcode UOM must have the same measurement type as the selling UOM.";
+                }
+            }
+
             // Reject price columns that do not match current active price types.
             foreach (array_keys($data) as $column) {
                 if (
@@ -289,6 +340,8 @@ class ItemMasterImport implements ToCollection, WithHeadingRow
                 'default_supplier_id' => $supplier?->id,
                 'purchase_uom_id' => $purchaseUom?->id,
                 'selling_uom_id' => $sellingUom?->id,
+                'barcode' => $data['barcode'],
+                'barcode_uom_id' => $barcodeUom?->id,
                 'purchase_qty' => $data['purchase_qty'],
                 'selling_qty' => $data['selling_qty'],
                 'weight_grams' => $data['weight_grams'] ?? null,
@@ -308,12 +361,27 @@ class ItemMasterImport implements ToCollection, WithHeadingRow
             foreach ($preparedItems as $itemData) {
                 $prices = $itemData['prices'];
 
-                unset($itemData['row_number'], $itemData['prices']);
+                $barcode = $itemData['barcode'];
+                $barcodeUomId = $itemData['barcode_uom_id'];
+
+                unset(
+                    $itemData['row_number'],
+                    $itemData['prices'],
+                    $itemData['barcode'],
+                    $itemData['barcode_uom_id']
+                );
 
                 $item = Item::create($itemData);
 
                 foreach ($prices as $priceData) {
                     $item->prices()->create($priceData);
+                }
+
+                if ($barcode !== '') {
+                    $item->barcodes()->create([
+                        'barcode' => $barcode,
+                        'uom_id' => $barcodeUomId,
+                    ]);
                 }
 
                 $this->importedCount++;

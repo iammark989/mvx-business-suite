@@ -87,4 +87,9 @@ class Item extends Model
         return $this->hasMany(PhysicalInventoryCountItem::class);
     }
 
+    public function barcodes(): HasMany
+    {
+        return $this->hasMany(ItemBarcode::class);
+    }
+    
 }

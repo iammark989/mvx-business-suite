@@ -13,6 +13,11 @@ type Brand = {
     name: string;
 };
 
+type BarcodeEntry = {
+    barcode: string;
+    uom_id: string;
+};
+
 type Supplier = {
     id: number;
     code: string;
@@ -72,6 +77,7 @@ export default function Create() {
             price_type_id: priceType.id,
             price: '',
         })) as PriceEntry[],
+        barcodes: [] as BarcodeEntry[],
     });
 
     const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -172,6 +178,40 @@ function handleSellingQtyChange(value: string) {
                 price.price_type_id === priceTypeId
                     ? { ...price, price: value }
                     : price,
+            ),
+        );
+    }
+
+    function handleAddBarcode() {
+        setData('barcodes', [
+            ...data.barcodes,
+            {
+                barcode: '',
+                uom_id: data.selling_uom_id || '',
+            },
+        ]);
+    }
+
+    function handleBarcodeChange(
+        index: number,
+        field: keyof BarcodeEntry,
+        value: string,
+    ) {
+        setData(
+            'barcodes',
+            data.barcodes.map((barcode, barcodeIndex) =>
+                barcodeIndex === index
+                    ? { ...barcode, [field]: value }
+                    : barcode,
+            ),
+        );
+    }
+
+    function handleRemoveBarcode(index: number) {
+        setData(
+            'barcodes',
+            data.barcodes.filter(
+                (_, barcodeIndex) => barcodeIndex !== index,
             ),
         );
     }
@@ -680,6 +720,128 @@ function handleSellingQtyChange(value: string) {
                             </p>
                         </div>
                     </div>
+
+
+                    {/* Barcode Information */}
+                    <div className="rounded-xl border bg-card p-6">
+                        <div className="mb-6">
+                            <h2 className="font-semibold">Barcode Information</h2>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                Add barcodes for scanning this item. Each barcode must be
+                                assigned to its applicable purchase or selling UOM.
+                            </p>
+                        </div>
+
+                        <div className="space-y-4">
+                            {data.barcodes.map((barcode, index) => (
+                                <div
+                                    key={index}
+                                    className="grid gap-4 rounded-lg border p-4 md:grid-cols-[1fr_200px_auto] md:items-end"
+                                >
+                                    {/* Barcode */}
+                                    <div>
+                                        <label
+                                            htmlFor={`barcode-${index}`}
+                                            className={labelClass}
+                                        >
+                                            Barcode
+                                        </label>
+
+                                        <input
+                                            id={`barcode-${index}`}
+                                            type="text"
+                                            value={barcode.barcode}
+                                            onChange={(event) =>
+                                                handleBarcodeChange(
+                                                    index,
+                                                    'barcode',
+                                                    event.target.value,
+                                                )
+                                            }
+                                            maxLength={100}
+                                            autoComplete="off"
+                                            className={inputClass}
+                                            placeholder="Enter or scan barcode"
+                                        />
+
+                                        {renderError(`barcodes.${index}.barcode`)}
+                                    </div>
+
+                                    {/* Barcode UOM */}
+                                    <div>
+                                        <label
+                                            htmlFor={`barcode-uom-${index}`}
+                                            className={labelClass}
+                                        >
+                                            Barcode UOM
+                                        </label>
+
+                                        <select
+                                            id={`barcode-uom-${index}`}
+                                            value={barcode.uom_id}
+                                            onChange={(event) =>
+                                                handleBarcodeChange(
+                                                    index,
+                                                    'uom_id',
+                                                    event.target.value,
+                                                )
+                                            }
+                                            className={selectClass}
+                                        >
+                                            <option value="">Select UOM</option>
+
+                                            {uoms
+                                                .filter((uom) =>
+                                                    [
+                                                        data.purchase_uom_id,
+                                                        data.selling_uom_id,
+                                                    ].some(
+                                                        (selectedId) =>
+                                                            selectedId !== '' &&
+                                                            String(uom.id) === selectedId,
+                                                    ),
+                                                )
+                                                .map((uom) => (
+                                                    <option
+                                                        key={uom.id}
+                                                        value={uom.id}
+                                                    >
+                                                        {uom.code} - {uom.name}
+                                                    </option>
+                                                ))}
+                                        </select>
+
+                                        {renderError(`barcodes.${index}.uom_id`)}
+                                    </div>
+
+                                    {/* Remove Barcode */}
+                                    <button
+                                        type="button"
+                                        onClick={() => handleRemoveBarcode(index)}
+                                        className="h-10 rounded-md border px-3 text-sm font-medium text-destructive hover:bg-muted"
+                                    >
+                                        Remove
+                                    </button>
+                                </div>
+                            ))}
+
+                            <button
+                                type="button"
+                                onClick={handleAddBarcode}
+                                className="inline-flex h-10 items-center justify-center rounded-md border px-4 text-sm font-medium hover:bg-muted"
+                            >
+                                + Add Barcode
+                            </button>
+                        </div>
+
+                        {data.barcodes.length === 0 && (
+                            <p className="mt-3 text-sm text-muted-foreground">
+                                No barcodes added. You can add barcodes now or later
+                                from the Edit Item page.
+                            </p>
+                        )}
+                    </div>
+
 
                     {/* Pricing */}
                     {canManagePrices && (

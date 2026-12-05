@@ -2,8 +2,9 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory; 
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Uom extends Model
 {
@@ -22,5 +23,10 @@ class Uom extends Model
         return [
             'is_active' => 'boolean',
         ];
+    }
+
+    public function itemBarcodes(): HasMany
+    {
+        return $this->hasMany(ItemBarcode::class);
     }
 }

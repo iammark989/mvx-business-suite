@@ -27,6 +27,8 @@ class ItemMasterImportTemplateExport implements FromCollection, WithHeadings
             'purchase_qty',
             'selling_uom_code',
             'selling_qty',
+            'barcode',
+            'barcode_uom_code',
             'weight_grams',
             'tax_classification',
             'is_active',

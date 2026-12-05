@@ -10,6 +10,7 @@ import ItemController from './ItemController'
 import InventoryStockController from './InventoryStockController'
 import OpeningInventoryController from './OpeningInventoryController'
 import PhysicalInventoryCountController from './PhysicalInventoryCountController'
+import PurchaseOrderController from './PurchaseOrderController'
 const Admin = {
     UserController: Object.assign(UserController, UserController),
 UomController: Object.assign(UomController, UomController),
@@ -23,6 +24,7 @@ ItemController: Object.assign(ItemController, ItemController),
 InventoryStockController: Object.assign(InventoryStockController, InventoryStockController),
 OpeningInventoryController: Object.assign(OpeningInventoryController, OpeningInventoryController),
 PhysicalInventoryCountController: Object.assign(PhysicalInventoryCountController, PhysicalInventoryCountController),
+PurchaseOrderController: Object.assign(PurchaseOrderController, PurchaseOrderController),
 }
 
 export default Admin

@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\ItemController;
 use App\Http\Controllers\Admin\OpeningInventoryController;
 use App\Http\Controllers\Admin\PhysicalInventoryCountController;
 use App\Http\Controllers\Admin\PriceTypeController;
+use App\Http\Controllers\Admin\PurchaseOrderController;
 use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\Admin\TaxConfigurationController;
 use App\Http\Controllers\Admin\UomController;
@@ -473,4 +474,36 @@ Route::middleware(['auth', 'verified'])
             ->middleware('can:suppliers.import')
             ->name('suppliers.import-page');    
                 
+        Route::prefix('purchase-orders')
+            ->name('purchase-orders.')
+            ->group(function () {
+                Route::get('/', [PurchaseOrderController::class, 'index'])
+                    ->middleware('can:purchase-orders.view')
+                    ->name('index');
+
+                Route::get('/create', [PurchaseOrderController::class, 'create'])
+                    ->middleware('can:purchase-orders.create')
+                    ->name('create');
+
+                Route::post('/', [PurchaseOrderController::class, 'store'])
+                    ->middleware('can:purchase-orders.create')
+                    ->name('store');
+
+                Route::get('/{purchaseOrder}', [PurchaseOrderController::class, 'show'])
+                    ->middleware('can:purchase-orders.view')
+                    ->name('show');
+
+                Route::put('/{purchaseOrder}', [PurchaseOrderController::class, 'update'])
+                    ->middleware('can:purchase-orders.update')
+                    ->name('update');
+
+                Route::post('/{purchaseOrder}/submit', [PurchaseOrderController::class, 'submit'])
+                    ->middleware('can:purchase-orders.submit')
+                    ->name('submit');
+            });    
+
+            Route::get(
+                '/purchase-orders/items/search',
+                [PurchaseOrderController::class, 'searchItems']
+            )->name('purchase-orders.items.search');    
     });

@@ -92,4 +92,8 @@ class Item extends Model
         return $this->hasMany(ItemBarcode::class);
     }
     
+    public function items()
+    {
+        return $this->hasMany(PurchaseOrderItem::class);
+    }
 }

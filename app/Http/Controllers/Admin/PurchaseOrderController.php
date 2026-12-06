@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
+use Illuminate\Support\Facades\Auth;
 
 class PurchaseOrderController extends Controller
 {
@@ -21,8 +22,12 @@ class PurchaseOrderController extends Controller
     {
         Gate::authorize('purchase-orders.view');
 
-        $purchaseOrders = PurchaseOrder::query()
-            ->with(['supplier:id,name', 'warehouse:id,name', 'creator:id,first_name,last_name'])
+       $purchaseOrders = PurchaseOrder::query()
+            ->with([
+                'supplier:id,name',
+                'warehouse:id,name',
+                'creator:id,name',
+            ])
             ->withCount('items')
             ->latest()
             ->paginate(15)
@@ -52,134 +57,224 @@ class PurchaseOrderController extends Controller
     }
 
     
-    public function store(Request $request)
-    {
-        Gate::authorize('purchase-orders.create');
+    
+public function store(Request $request)
+{
+    Gate::authorize('purchase-orders.create');
 
-        $validated = $request->validate([
-            'supplier_id' => [
-                'required',
-                'integer',
-                Rule::exists('suppliers', 'id')
-                    ->where('is_active', true),
-            ],
+    $validated = $request->validate([
+        'supplier_id' => [
+            'required',
+            'integer',
+            Rule::exists('suppliers', 'id')
+                ->where('is_active', true),
+        ],
 
-            'warehouse_id' => [
-                'required',
-                'integer',
-                Rule::exists('warehouses', 'id')
-                    ->where('is_active', true),
-            ],
+        'warehouse_id' => [
+            'required',
+            'integer',
+            Rule::exists('warehouses', 'id')
+                ->where('is_active', true),
+        ],
 
-            'order_date' => [
-                'required',
-                'date',
-            ],
+        'order_date' => [
+            'required',
+            'date',
+        ],
 
-            'expected_date' => [
-                'nullable',
-                'date',
-                'after_or_equal:order_date',
-            ],
+        'expected_date' => [
+            'nullable',
+            'date',
+            'after_or_equal:order_date',
+        ],
 
-            'notes' => [
-                'nullable',
-                'string',
-            ],
+        'notes' => [
+            'nullable',
+            'string',
+            'max:1000',
+        ],
 
-            'items' => [
-                'required',
-                'array',
-                'min:1',
-            ],
+        'items' => [
+            'required',
+            'array',
+            'min:1',
+            'max:30',
+        ],
 
-            'items.*.item_id' => [
-                'required',
-                'integer',
-                'distinct',
-                Rule::exists('items', 'id')
-                    ->where('is_active', true),
-            ],
+        'items.*.item_id' => [
+            'required',
+            'integer',
+            'distinct',
+        ],
 
-            'items.*.quantity' => [
-                'required',
-                'numeric',
-                'decimal:0,4',
-                'gt:0',
-            ],
+        'items.*.uom_id' => [
+            'required',
+            'integer',
+            Rule::exists('uoms', 'id'),
+        ],
 
-            'items.*.unit_cost' => [
-                'required',
-                'numeric',
-                'decimal:0,4',
-                'min:0',
-            ],
+        'items.*.quantity' => [
+            'required',
+            'numeric',
+            'decimal:0,4',
+            'gt:0',
+        ],
+    ]);
+
+    return DB::transaction(function () use ($validated) {
+        $itemIds = collect($validated['items'])
+            ->pluck('item_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Load active items
+        |--------------------------------------------------------------------------
+        */
+
+        $items = Item::query()
+            ->whereIn('id', $itemIds)
+            ->where('is_active', true)
+            ->get()
+            ->keyBy('id');
+
+        if ($items->count() !== $itemIds->count()) {
+            throw ValidationException::withMessages([
+                'items' => 'One or more selected items are inactive or invalid.',
+            ]);
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Load active PUR prices
+        |--------------------------------------------------------------------------
+        */
+
+        $purchasePrices = DB::table('item_prices as ip')
+            ->join('price_types as pt', 'pt.id', '=', 'ip.price_type_id')
+            ->where('pt.code', 'PUR')
+            ->where('pt.is_active', true)
+            ->whereIn('ip.item_id', $itemIds)
+            ->select([
+                'ip.item_id',
+                'ip.price',
+            ])
+            ->get()
+            ->keyBy('item_id');
+
+        /*
+        |--------------------------------------------------------------------------
+        | Create Purchase Order
+        |--------------------------------------------------------------------------
+        */
+
+        $purchaseOrder = PurchaseOrder::create([
+            'po_number' => 'TMP-' . Str::random(8),
+            'supplier_id' => $validated['supplier_id'],
+            'warehouse_id' => $validated['warehouse_id'],
+            'order_date' => $validated['order_date'],
+            'expected_date' => $validated['expected_date'] ?? null,
+            'notes' => $validated['notes'] ?? null,
+            'status' => 'draft',
+            'created_by' => Auth::id(),
         ]);
 
-        $purchaseOrder = DB::transaction(function () use ($validated, $request) {
-            $items = Item::query()
-                ->whereIn(
-                    'id',
-                    collect($validated['items'])->pluck('item_id')
-                )
-                ->where('is_active', true)
-                ->get()
-                ->keyBy('id');
-
-            if ($items->count() !== count($validated['items'])) {
-                throw ValidationException::withMessages([
-                    'items' => 'One or more selected items are no longer active. Please refresh and try again.',
-                ]);
-            }
-
-            $purchaseOrder = PurchaseOrder::create([
-                'po_number' => 'TMP-' . Str::random(20),
-                'supplier_id' => $validated['supplier_id'],
-                'warehouse_id' => $validated['warehouse_id'],
-                'order_date' => $validated['order_date'],
-                'expected_date' => $validated['expected_date'] ?? null,
-                'status' => 'draft',
-                'notes' => $validated['notes'] ?? null,
-                'created_by' => $request->user()->id,
-            ]);
-
-            $year = substr($validated['order_date'], 0, 4);
-
-            $poNumber = 'PO-' . $year . '-' .
-                str_pad(
+        $purchaseOrder->update([
+            'po_number' => 'PO-' . now()->format('Y') . '-'
+                . str_pad(
                     (string) $purchaseOrder->id,
                     6,
                     '0',
                     STR_PAD_LEFT
-                );
+                ),
+        ]);
 
-            $purchaseOrder->update([
-                'po_number' => $poNumber,
-            ]);
+        /*
+        |--------------------------------------------------------------------------
+        | Create Purchase Order Items
+        |--------------------------------------------------------------------------
+        */
 
-            foreach ($validated['items'] as $line) {
-                $item = $items->get($line['item_id']);
+        foreach ($validated['items'] as $index => $line) {
+            $itemId = (int) $line['item_id'];
+            $uomId = (int) $line['uom_id'];
 
-                $purchaseOrder->items()->create([
-                    'item_id' => $item->id,
-                    'item_number' => $item->item_number,
-                    'description' => $item->description,
-                    'uom_id' => $item->purchase_uom_id,
-                    'quantity' => $line['quantity'],
-                    'unit_cost' => $line['unit_cost'],
+            $item = $items->get($itemId);
+            $purchasePrice = $purchasePrices->get($itemId);
+
+            if (!$purchasePrice) {
+                throw ValidationException::withMessages([
+                    "items.{$index}.item_id" =>
+                        "Item {$item->item_number} does not have an active PUR price.",
                 ]);
             }
 
-            return $purchaseOrder;
-        });
+            $purchaseUomId = (int) $item->purchase_uom_id;
+            $sellingUomId = (int) $item->selling_uom_id;
+
+            /*
+            |--------------------------------------------------------------------------
+            | Determine selected UOM and conversion
+            |--------------------------------------------------------------------------
+            */
+
+            if ($uomId === $sellingUomId) {
+                $conversion = 1;
+            } elseif ($uomId === $purchaseUomId) {
+                $purchaseQty = (float) $item->purchase_qty;
+                $sellingQty = (float) $item->selling_qty;
+
+                if ($purchaseQty <= 0 || $sellingQty <= 0) {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.uom_id" =>
+                            "Item {$item->item_number} has an invalid UOM conversion.",
+                    ]);
+                }
+
+                $conversion = $purchaseQty / $sellingQty;
+            } else {
+                throw ValidationException::withMessages([
+                    "items.{$index}.uom_id" =>
+                        "The selected UOM is not valid for item {$item->item_number}.",
+                ]);
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | Calculate unit cost
+            |--------------------------------------------------------------------------
+            |
+            | PUR price is stored per selling UOM.
+            | Selected UOM unit cost = PUR price × conversion.
+            |
+            */
+
+            $purPrice = (float) $purchasePrice->price;
+
+            $unitCost = round(
+                $purPrice * $conversion,
+                4
+            );
+
+            $purchaseOrder->items()->create([
+                'item_id' => $item->id,
+                'item_number' => $item->item_number,
+                'description' => $item->description,
+                'uom_id' => $uomId,
+                'uom_conversion' => $conversion,
+                'quantity' => $line['quantity'],
+                'unit_cost' => $unitCost,
+            ]);
+        }
 
         return redirect()
             ->route('purchase-orders.index')
-            ->with(
-                'success',
-                "Purchase Order {$purchaseOrder->po_number} created successfully."
-            );
-    }
+            ->with('success', 'Purchase Order created successfully.');
+    });
+}
+
 
 
     public function show(PurchaseOrder $purchaseOrder)

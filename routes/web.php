@@ -500,6 +500,21 @@ Route::middleware(['auth', 'verified'])
                 Route::post('/{purchaseOrder}/submit', [PurchaseOrderController::class, 'submit'])
                     ->middleware('can:purchase-orders.submit')
                     ->name('submit');
+                    
+                Route::get(
+                        '/{purchaseOrder}/edit',
+                        [PurchaseOrderController::class, 'edit']
+                    )->name('purchase-orders.edit');   
+                    
+                Route::post(
+                        '{purchaseOrder}/submit',
+                        [PurchaseOrderController::class, 'submit']
+                    )->name('submit');
+                
+                Route::post(
+                        '{purchaseOrder}/cancel',
+                        [PurchaseOrderController::class, 'cancel']
+                    )->name('cancel');        
             });    
 
             Route::get(

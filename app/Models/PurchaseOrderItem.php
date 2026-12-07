@@ -24,6 +24,7 @@ class PurchaseOrderItem extends Model
             'quantity' => 'decimal:4',
             'unit_cost' => 'decimal:4',
             'uom_conversion' => 'decimal:4',
+            'received_qty' => 'decimal:4',
         ];
     }
 
@@ -40,5 +41,10 @@ class PurchaseOrderItem extends Model
     public function uom(): BelongsTo
     {
         return $this->belongsTo(Uom::class);
+    }
+
+    public function goodsReceiptItems(): HasMany
+    {
+        return $this->hasMany(GoodsReceiptItem::class);
     }
 }

@@ -96,4 +96,5 @@ class Item extends Model
     {
         return $this->hasMany(PurchaseOrderItem::class);
     }
+
 }

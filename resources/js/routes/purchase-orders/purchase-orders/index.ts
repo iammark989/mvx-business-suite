@@ -1,4 +1,5 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../wayfinder'
+import items from './items'
 /**
 * @see \App\Http\Controllers\Admin\PurchaseOrderController::edit
  * @see app/Http/Controllers/Admin/PurchaseOrderController.php:344
@@ -103,6 +104,7 @@ edit.head = (args: { purchaseOrder: number | { id: number } } | [purchaseOrder: 
     edit.form = editForm
 const purchaseOrders = {
     edit: Object.assign(edit, edit),
+items: Object.assign(items, items),
 }
 
 export default purchaseOrders

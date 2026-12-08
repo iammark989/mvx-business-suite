@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\GoodsReceiptController;
 use App\Http\Controllers\Admin\InventoryStockController;
 use App\Http\Controllers\Admin\ItemController;
 use App\Http\Controllers\Admin\OpeningInventoryController;
@@ -514,11 +515,32 @@ Route::middleware(['auth', 'verified'])
                 Route::post(
                         '{purchaseOrder}/cancel',
                         [PurchaseOrderController::class, 'cancel']
-                    )->name('cancel');        
+                    )->name('cancel');
+                    
+                Route::get(
+                    '/items/search',
+                    [PurchaseOrderController::class, 'searchItems']
+                )->name('purchase-orders.items.search');        
             });    
 
-            Route::get(
-                '/purchase-orders/items/search',
-                [PurchaseOrderController::class, 'searchItems']
-            )->name('purchase-orders.items.search');    
+            Route::prefix('goods-receipts')
+            ->name('goods-receipts.')
+            ->group(function () {
+                Route::get('/', [GoodsReceiptController::class, 'index'])
+                    ->name('index');
+
+                Route::get('/create', [GoodsReceiptController::class, 'create'])
+                    ->name('create');
+
+                Route::post('/', [GoodsReceiptController::class, 'store'])
+                    ->name('store');
+
+                Route::get('/purchase-orders/{purchaseOrder}/items', [GoodsReceiptController::class, 'purchaseOrderItems'])
+                    ->name('purchase-order-items');
+
+                Route::get('/{goodsReceipt}', [GoodsReceiptController::class, 'show'])
+                    ->name('show');
+            });
+
+            
     });

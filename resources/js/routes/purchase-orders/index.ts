@@ -1,6 +1,5 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../wayfinder'
 import purchaseOrders from './purchase-orders'
-import items from './items'
 /**
 * @see \App\Http\Controllers\Admin\PurchaseOrderController::index
  * @see app/Http/Controllers/Admin/PurchaseOrderController.php:21
@@ -570,7 +569,6 @@ update: Object.assign(update, update),
 submit: Object.assign(submit, submit),
 purchaseOrders: Object.assign(purchaseOrders, purchaseOrders),
 cancel: Object.assign(cancel, cancel),
-items: Object.assign(items, items),
 }
 
 export default purchaseOrdersNamespace

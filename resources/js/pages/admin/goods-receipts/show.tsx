@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 
 type GoodsReceiptItem = {
     id: number;
@@ -53,7 +53,41 @@ export default function Show({ goodsReceipt }: Props) {
 
     const statusLabel = goodsReceipt.status.replaceAll('_', ' ');
 
+    const { post, processing } = useForm({});
+
+    const handlePost = () => {
+        const confirmed = window.confirm(
+            `Are you sure you want to post Goods Receipt ${goodsReceipt.gr_number}?\n\n` +
+                'This will update inventory and the received quantities of the Purchase Order. This action cannot be undone.',
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        post(
+            `/admin/goods-receipts/${goodsReceipt.id}/post`,
+        );
+    };
+
+    const handleCancel = () => {
+        const confirmed = window.confirm(
+            `Are you sure you want to cancel Goods Receipt ${goodsReceipt.gr_number}?\n\n` +
+                'This will release the reserved quantity for this draft receipt. No inventory or Purchase Order received quantities will be changed.',
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        post(
+            `/admin/goods-receipts/${goodsReceipt.id}/cancel`,
+        );
+    };
+
     return (
+        <>
+        <Head title="Goods Receipt Details"/>
         <div className="space-y-6 p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
@@ -74,14 +108,25 @@ export default function Show({ goodsReceipt }: Props) {
                     </Link>
 
                     {goodsReceipt.status === 'draft' && (
-                        <button
-                            type="button"
-                            disabled
-                            title="Posting will be enabled after the posting workflow is implemented."
-                            className="rounded-md bg-gray-300 px-4 py-2 text-sm font-medium text-gray-600"
-                        >
-                            Post Goods Receipt
-                        </button>
+                        <>
+                            <button
+                                type="button"
+                                onClick={handleCancel}
+                                disabled={processing}
+                                className="cursor-pointer rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                {processing ? 'Processing...' : 'Cancel Goods Receipt'}
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={handlePost}
+                                disabled={processing}
+                                className="cursor-pointer rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                {processing ? 'Processing...' : 'Post Goods Receipt'}
+                            </button>
+                        </>
                     )}
                 </div>
             </div>
@@ -232,5 +277,19 @@ export default function Show({ goodsReceipt }: Props) {
                 </div>
             </div>
         </div>
+        </>
     );
 }
+
+Show.layout = {
+    breadcrumbs: [
+        {
+            title: 'Goods Receipts',
+            href: '/admin/goods-receipts',
+        },
+        {
+            title: 'Goods Receipt Details',
+            href: '/admin/goods-receipts/show',
+        },
+    ],
+};

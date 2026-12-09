@@ -14,6 +14,8 @@ use App\Models\PurchaseOrderItem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\ValidationException;
+use App\Services\InventoryService;
 
 class GoodsReceiptController extends Controller
 {
@@ -64,28 +66,8 @@ class GoodsReceiptController extends Controller
     {
         Gate::authorize('goods-receipts.create');
 
-        $purchaseOrders = PurchaseOrder::query()
-            ->whereIn('status', ['ordered', 'partially_received'])
-            ->with([
-                'supplier:id,name',
-                'warehouse:id,code,name',
-            ])
-            ->orderByDesc('order_date')
-            ->get([
-                'id',
-                'po_number',
-                'supplier_id',
-                'warehouse_id',
-                'order_date',
-                'status',
-            ]);
-
-        return Inertia::render('admin/goods-receipts/create', [
-            'purchaseOrders' => $purchaseOrders,
-        ]);
+        return Inertia::render('admin/goods-receipts/create');
     }
-
-
 
     public function store(Request $request)
     {
@@ -156,16 +138,29 @@ class GoodsReceiptController extends Controller
                     ->firstOrFail();
 
                 $orderedQty = (float) $poItem->quantity;
-                $receivedQty = (float) $poItem->received_qty;
+                $receivedQty = (float) ($poItem->received_qty ?? 0);
                 $requestedQty = (float) $row['quantity_received'];
 
-                $remainingQty = $orderedQty - $receivedQty;
+                $draftReservedQty = (float) GoodsReceiptItem::query()
+                    ->where('purchase_order_item_id', $poItem->id)
+                    ->whereHas('goodsReceipt', function ($query) {
+                        $query->where('status', 'draft');
+                    })
+                    ->sum('quantity_received');
+
+                $remainingQty = max(
+                    0,
+                    $orderedQty - $receivedQty - $draftReservedQty
+                );
 
                 if ($requestedQty > $remainingQty) {
-                    abort(
-                        422,
-                        "Received quantity for item {$poItem->item_number} exceeds the remaining quantity."
-                    );
+                    throw ValidationException::withMessages([
+                        'items' => "Item {$poItem->item_number} has only "
+                            . number_format($remainingQty, 4)
+                            . " available to receive. Another draft Goods Receipt "
+                            . "may have reserved some of the remaining quantity. "
+                            . "Please review the quantities and try again.",
+                    ]);
                 }
 
                 $conversion = (float) $poItem->uom_conversion;
@@ -196,76 +191,259 @@ class GoodsReceiptController extends Controller
             ->with('success', 'Goods Receipt draft created successfully.');
     }
 
+    
+    public function purchaseOrderItems(PurchaseOrder $purchaseOrder): JsonResponse
+    {
+        Gate::authorize('goods-receipts.create');
 
-public function purchaseOrderItems(PurchaseOrder $purchaseOrder): JsonResponse
-{
-    Gate::authorize('goods-receipts.create');
+        if (! in_array($purchaseOrder->status, ['ordered', 'partially_received'], true)) {
+            abort(422, 'Only ordered or partially received purchase orders can be received.');
+        }
 
-    if (! in_array($purchaseOrder->status, ['ordered', 'partially_received'], true)) {
-        abort(422, 'Only ordered or partially received purchase orders can be received.');
+        $items = PurchaseOrderItem::query()
+            ->where('purchase_order_id', $purchaseOrder->id)
+            ->whereRaw('quantity > COALESCE(received_qty, 0)')
+            ->orderBy('id')
+            ->get([
+                'id',
+                'item_id',
+                'item_number',
+                'description',
+                'uom_id',
+                'quantity',
+                'received_qty',
+                'uom_conversion',
+                'unit_cost',
+            ]);
+
+        // Total quantities reserved by existing draft Goods Receipts.
+        $draftReservedQuantities = GoodsReceiptItem::query()
+            ->selectRaw('purchase_order_item_id, SUM(quantity_received) as reserved_quantity')
+            ->whereIn('purchase_order_item_id', $items->pluck('id'))
+            ->whereHas('goodsReceipt', function ($query) {
+                $query->where('status', 'draft');
+            })
+            ->groupBy('purchase_order_item_id')
+            ->pluck('reserved_quantity', 'purchase_order_item_id');
+
+        return response()->json([
+            'purchase_order' => [
+                'id' => $purchaseOrder->id,
+                'po_number' => $purchaseOrder->po_number,
+            ],
+
+            'items' => $items->map(function ($item) use ($draftReservedQuantities) {
+                $receivedQty = (float) ($item->received_qty ?? 0);
+                $orderedQty = (float) $item->quantity;
+
+                $draftReservedQty = (float) (
+                    $draftReservedQuantities[$item->id] ?? 0
+                );
+
+                $remainingQty = max(
+                    0,
+                    $orderedQty - $receivedQty - $draftReservedQty
+                );
+
+                return [
+                    'purchase_order_item_id' => $item->id,
+                    'item_id' => $item->item_id,
+                    'item_number' => $item->item_number,
+                    'description' => $item->description,
+                    'uom_id' => $item->uom_id,
+                    'ordered_quantity' => $item->quantity,
+                    'received_quantity' => $item->received_qty ?? '0',
+                    'draft_reserved_quantity' => number_format($draftReservedQty, 4, '.', ''),
+                    'remaining_quantity' => number_format($remainingQty, 4, '.', ''),
+                    'uom_conversion' => $item->uom_conversion,
+                    'unit_cost' => $item->unit_cost,
+                ];
+            })->values(),
+        ]);
     }
 
-    $items = PurchaseOrderItem::query()
-        ->where('purchase_order_id', $purchaseOrder->id)
-        ->whereRaw('quantity > COALESCE(received_qty, 0)')
-        ->orderBy('id')
-        ->get([
-            'id',
-            'item_id',
-            'item_number',
-            'description',
-            'uom_id',
-            'quantity',
-            'received_qty',
-            'uom_conversion',
-            'unit_cost',
+    public function show(GoodsReceipt $goodsReceipt)
+    {
+        Gate::authorize('goods-receipts.view');
+
+        $goodsReceipt->load([
+            'purchaseOrder.supplier',
+            'warehouse',
+            'creator',
+            'poster',
+            'items.uom',
+            'items.purchaseOrderItem',
         ]);
 
-    return response()->json([
-        'purchase_order' => [
-            'id' => $purchaseOrder->id,
-            'po_number' => $purchaseOrder->po_number,
-        ],
+        return Inertia::render('admin/goods-receipts/show', [
+            'goodsReceipt' => $goodsReceipt,
+        ]);
+    }
 
-        'items' => $items->map(function ($item) {
-            $receivedQty = (float) ($item->received_qty ?? 0);
-            $orderedQty = (float) $item->quantity;
-            $remainingQty = max(0, $orderedQty - $receivedQty);
+    public function cancel(GoodsReceipt $goodsReceipt)
+    {
+        Gate::authorize('goods-receipts.finalize');
 
-            return [
-                'purchase_order_item_id' => $item->id,
-                'item_id' => $item->item_id,
-                'item_number' => $item->item_number,
-                'description' => $item->description,
-                'uom_id' => $item->uom_id,
-                'ordered_quantity' => $item->quantity,
-                'received_quantity' => $item->received_qty ?? '0',
-                'remaining_quantity' => number_format($remainingQty, 4, '.', ''),
-                'uom_conversion' => $item->uom_conversion,
-                'unit_cost' => $item->unit_cost,
-            ];
-        })->values(),
-    ]);
-}
+        DB::transaction(function () use ($goodsReceipt) {
+            $receipt = GoodsReceipt::query()
+                ->whereKey($goodsReceipt->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($receipt->status !== 'draft') {
+                abort(422, 'Only draft Goods Receipts can be cancelled.');
+            }
+
+            $receipt->update([
+                'status' => 'cancelled',
+            ]);
+        });
+
+        return redirect(
+            "/admin/goods-receipts/{$goodsReceipt->id}"
+        )->with(
+            'success',
+            'Goods Receipt cancelled successfully.'
+        );
+    }
 
 
-public function show(GoodsReceipt $goodsReceipt)
-{
-    Gate::authorize('goods-receipts.view');
+    public function searchPurchaseOrders(Request $request): JsonResponse
+    {
+        Gate::authorize('goods-receipts.create');
 
-    $goodsReceipt->load([
-        'purchaseOrder.supplier',
-        'warehouse',
-        'creator',
-        'poster',
-        'items.uom',
-        'items.purchaseOrderItem',
-    ]);
+        $validated = $request->validate([
+            'q' => ['required', 'string', 'min:2', 'max:100'],
+        ]);
 
-    return Inertia::render('admin/goods-receipts/show', [
-        'goodsReceipt' => $goodsReceipt,
-    ]);
-}
+        $search = trim($validated['q']);
+
+        $purchaseOrders = PurchaseOrder::query()
+            ->whereIn('status', ['ordered', 'partially_received'])
+            ->where(function ($query) use ($search) {
+                $query->where('po_number', 'like', "%{$search}%")
+                    ->orWhereHas('supplier', function ($query) use ($search) {
+                        $query->where('name', 'like', "%{$search}%");
+                    });
+            })
+            ->with([
+                'supplier:id,name',
+                'warehouse:id,code,name',
+            ])
+            ->orderByDesc('order_date')
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get([
+                'id',
+                'po_number',
+                'supplier_id',
+                'warehouse_id',
+                'order_date',
+                'status',
+            ]);
+
+        return response()->json(
+            $purchaseOrders->map(function ($purchaseOrder) {
+                return [
+                    'id' => $purchaseOrder->id,
+                    'po_number' => $purchaseOrder->po_number,
+                    'supplier_name' => $purchaseOrder->supplier?->name,
+                    'warehouse_code' => $purchaseOrder->warehouse?->code,
+                    'warehouse_name' => $purchaseOrder->warehouse?->name,
+                    'order_date' => $purchaseOrder->order_date,
+                    'status' => $purchaseOrder->status,
+                ];
+            })->values()
+        );
+    }
+
+    public function post(GoodsReceipt $goodsReceipt)
+    {
+        Gate::authorize('goods-receipts.finalize');
+
+        DB::transaction(function () use ($goodsReceipt) {
+            $goodsReceipt = GoodsReceipt::query()
+                ->whereKey($goodsReceipt->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($goodsReceipt->status !== 'draft') {
+                abort(422, 'Only draft Goods Receipts can be posted.');
+            }
+
+            $purchaseOrder = PurchaseOrder::query()
+                ->whereKey($goodsReceipt->purchase_order_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! in_array($purchaseOrder->status, ['ordered', 'partially_received'], true)) {
+                abort(422, 'This Purchase Order cannot receive goods.');
+            }
+
+            $items = GoodsReceiptItem::query()
+                ->where('goods_receipt_id', $goodsReceipt->id)
+                ->orderBy('id')
+                ->get();
+
+            if ($items->isEmpty()) {
+                abort(422, 'Cannot post a Goods Receipt without items.');
+            }
+
+            foreach ($items as $receiptItem) {
+                $poItem = PurchaseOrderItem::query()
+                    ->whereKey($receiptItem->purchase_order_item_id)
+                    ->where('purchase_order_id', $purchaseOrder->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $receivedQty = (float) $receiptItem->quantity_received;
+                $orderedQty = (float) $poItem->quantity;
+                $alreadyReceivedQty = (float) ($poItem->received_qty ?? 0);
+
+                if ($receivedQty <= 0 || $alreadyReceivedQty + $receivedQty > $orderedQty) {
+                    abort(422, "Received quantity exceeds the remaining quantity for item {$poItem->item_number}.");
+                }
+
+                app(InventoryService::class)->recordMovement(
+                    itemId: $receiptItem->item_id,
+                    warehouseId: $goodsReceipt->warehouse_id,
+                    transactionType: 'RECEIPT',
+                    direction: 'IN',
+                    quantity: (string) $receiptItem->stock_quantity,
+                    referenceNumber: $goodsReceipt->gr_number,
+                    createdBy: auth()->id(),
+                    remarks: "Goods Receipt {$goodsReceipt->gr_number}",
+                    transactionDate: $goodsReceipt->receipt_date->toDateString(),
+                );
+
+                $poItem->received_qty = $alreadyReceivedQty + $receivedQty;
+                $poItem->save();
+            }
+
+            $allPoItems = PurchaseOrderItem::query()
+                ->where('purchase_order_id', $purchaseOrder->id)
+                ->get(['quantity', 'received_qty']);
+
+            $allReceived = $allPoItems->every(
+                fn ($item) => (float) ($item->received_qty ?? 0) >= (float) $item->quantity
+            );
+
+            $purchaseOrder->status = $allReceived
+                ? 'received'
+                : 'partially_received';
+
+            $purchaseOrder->save();
+
+            $goodsReceipt->status = 'posted';
+            $goodsReceipt->posted_by = auth()->id();
+            $goodsReceipt->posted_at = now();
+            $goodsReceipt->save();
+        });
+
+        return redirect()
+            ->route('goods-receipts.show', $goodsReceipt)
+            ->with('success', 'Goods Receipt posted successfully.');
+    }
 
 
 }

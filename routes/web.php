@@ -540,6 +540,27 @@ Route::middleware(['auth', 'verified'])
 
                 Route::get('/{goodsReceipt}', [GoodsReceiptController::class, 'show'])
                     ->name('show');
+
+                Route::get('/purchase-orders/search', [
+                    GoodsReceiptController::class,
+                    'searchPurchaseOrders',
+                ])->name('purchase-orders.search');
+
+                Route::get('/purchase-orders/{purchaseOrder}/items', [
+                    GoodsReceiptController::class,
+                    'purchaseOrderItems',
+                ])->name('purchase-order-items');
+                
+                Route::post('/{goodsReceipt}/post', [
+                    GoodsReceiptController::class,
+                    'post',
+                ])
+                    ->name('goods-receipts.post');
+
+                Route::post('/{goodsReceipt}/cancel', [
+                    GoodsReceiptController::class,
+                    'cancel',
+                ])->name('cancel');    
             });
 
             

@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::index
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:20
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:22
  * @route '/admin/goods-receipts'
  */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::index
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:20
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:22
  * @route '/admin/goods-receipts'
  */
 index.url = (options?: RouteQueryOptions) => {
@@ -25,7 +25,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::index
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:20
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:22
  * @route '/admin/goods-receipts'
  */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -34,7 +34,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::index
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:20
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:22
  * @route '/admin/goods-receipts'
  */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -44,7 +44,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::index
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:20
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:22
  * @route '/admin/goods-receipts'
  */
     const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -54,7 +54,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::index
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:20
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:22
  * @route '/admin/goods-receipts'
  */
         indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -63,7 +63,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::index
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:20
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:22
  * @route '/admin/goods-receipts'
  */
         indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -79,7 +79,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     index.form = indexForm
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::create
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:63
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:65
  * @route '/admin/goods-receipts/create'
  */
 export const create = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -94,7 +94,7 @@ create.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::create
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:63
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:65
  * @route '/admin/goods-receipts/create'
  */
 create.url = (options?: RouteQueryOptions) => {
@@ -103,7 +103,7 @@ create.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::create
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:63
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:65
  * @route '/admin/goods-receipts/create'
  */
 create.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -112,7 +112,7 @@ create.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::create
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:63
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:65
  * @route '/admin/goods-receipts/create'
  */
 create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -122,7 +122,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::create
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:63
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:65
  * @route '/admin/goods-receipts/create'
  */
     const createForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -132,7 +132,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::create
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:63
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:65
  * @route '/admin/goods-receipts/create'
  */
         createForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -141,7 +141,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::create
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:63
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:65
  * @route '/admin/goods-receipts/create'
  */
         createForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -157,7 +157,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     create.form = createForm
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::store
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:90
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:72
  * @route '/admin/goods-receipts'
  */
 export const store = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -172,7 +172,7 @@ store.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::store
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:90
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:72
  * @route '/admin/goods-receipts'
  */
 store.url = (options?: RouteQueryOptions) => {
@@ -181,7 +181,7 @@ store.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::store
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:90
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:72
  * @route '/admin/goods-receipts'
  */
 store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -191,7 +191,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
     /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::store
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:90
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:72
  * @route '/admin/goods-receipts'
  */
     const storeForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -201,7 +201,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
 
             /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::store
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:90
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:72
  * @route '/admin/goods-receipts'
  */
         storeForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -212,7 +212,7 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     store.form = storeForm
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::purchaseOrderItems
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:200
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:195
  * @route '/admin/goods-receipts/purchase-orders/{purchaseOrder}/items'
  */
 export const purchaseOrderItems = (args: { purchaseOrder: number | { id: number } } | [purchaseOrder: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -227,7 +227,7 @@ purchaseOrderItems.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::purchaseOrderItems
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:200
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:195
  * @route '/admin/goods-receipts/purchase-orders/{purchaseOrder}/items'
  */
 purchaseOrderItems.url = (args: { purchaseOrder: number | { id: number } } | [purchaseOrder: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -260,7 +260,7 @@ purchaseOrderItems.url = (args: { purchaseOrder: number | { id: number } } | [pu
 
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::purchaseOrderItems
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:200
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:195
  * @route '/admin/goods-receipts/purchase-orders/{purchaseOrder}/items'
  */
 purchaseOrderItems.get = (args: { purchaseOrder: number | { id: number } } | [purchaseOrder: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -269,7 +269,7 @@ purchaseOrderItems.get = (args: { purchaseOrder: number | { id: number } } | [pu
 })
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::purchaseOrderItems
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:200
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:195
  * @route '/admin/goods-receipts/purchase-orders/{purchaseOrder}/items'
  */
 purchaseOrderItems.head = (args: { purchaseOrder: number | { id: number } } | [purchaseOrder: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -279,7 +279,7 @@ purchaseOrderItems.head = (args: { purchaseOrder: number | { id: number } } | [p
 
     /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::purchaseOrderItems
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:200
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:195
  * @route '/admin/goods-receipts/purchase-orders/{purchaseOrder}/items'
  */
     const purchaseOrderItemsForm = (args: { purchaseOrder: number | { id: number } } | [purchaseOrder: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -289,7 +289,7 @@ purchaseOrderItems.head = (args: { purchaseOrder: number | { id: number } } | [p
 
             /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::purchaseOrderItems
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:200
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:195
  * @route '/admin/goods-receipts/purchase-orders/{purchaseOrder}/items'
  */
         purchaseOrderItemsForm.get = (args: { purchaseOrder: number | { id: number } } | [purchaseOrder: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -298,7 +298,7 @@ purchaseOrderItems.head = (args: { purchaseOrder: number | { id: number } } | [p
         })
             /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::purchaseOrderItems
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:200
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:195
  * @route '/admin/goods-receipts/purchase-orders/{purchaseOrder}/items'
  */
         purchaseOrderItemsForm.head = (args: { purchaseOrder: number | { id: number } } | [purchaseOrder: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -314,7 +314,7 @@ purchaseOrderItems.head = (args: { purchaseOrder: number | { id: number } } | [p
     purchaseOrderItems.form = purchaseOrderItemsForm
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::show
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:252
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:265
  * @route '/admin/goods-receipts/{goodsReceipt}'
  */
 export const show = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -329,7 +329,7 @@ show.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::show
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:252
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:265
  * @route '/admin/goods-receipts/{goodsReceipt}'
  */
 show.url = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -362,7 +362,7 @@ show.url = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: num
 
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::show
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:252
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:265
  * @route '/admin/goods-receipts/{goodsReceipt}'
  */
 show.get = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -371,7 +371,7 @@ show.get = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: num
 })
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::show
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:252
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:265
  * @route '/admin/goods-receipts/{goodsReceipt}'
  */
 show.head = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -381,7 +381,7 @@ show.head = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: nu
 
     /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::show
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:252
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:265
  * @route '/admin/goods-receipts/{goodsReceipt}'
  */
     const showForm = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -391,7 +391,7 @@ show.head = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: nu
 
             /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::show
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:252
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:265
  * @route '/admin/goods-receipts/{goodsReceipt}'
  */
         showForm.get = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -400,7 +400,7 @@ show.head = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: nu
         })
             /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::show
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:252
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:265
  * @route '/admin/goods-receipts/{goodsReceipt}'
  */
         showForm.head = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -414,6 +414,242 @@ show.head = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: nu
         })
     
     show.form = showForm
-const GoodsReceiptController = { index, create, store, purchaseOrderItems, show }
+/**
+* @see \App\Http\Controllers\Admin\GoodsReceiptController::searchPurchaseOrders
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:311
+ * @route '/admin/goods-receipts/purchase-orders/search'
+ */
+export const searchPurchaseOrders = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: searchPurchaseOrders.url(options),
+    method: 'get',
+})
+
+searchPurchaseOrders.definition = {
+    methods: ["get","head"],
+    url: '/admin/goods-receipts/purchase-orders/search',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\Admin\GoodsReceiptController::searchPurchaseOrders
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:311
+ * @route '/admin/goods-receipts/purchase-orders/search'
+ */
+searchPurchaseOrders.url = (options?: RouteQueryOptions) => {
+    return searchPurchaseOrders.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Admin\GoodsReceiptController::searchPurchaseOrders
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:311
+ * @route '/admin/goods-receipts/purchase-orders/search'
+ */
+searchPurchaseOrders.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: searchPurchaseOrders.url(options),
+    method: 'get',
+})
+/**
+* @see \App\Http\Controllers\Admin\GoodsReceiptController::searchPurchaseOrders
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:311
+ * @route '/admin/goods-receipts/purchase-orders/search'
+ */
+searchPurchaseOrders.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: searchPurchaseOrders.url(options),
+    method: 'head',
+})
+
+    /**
+* @see \App\Http\Controllers\Admin\GoodsReceiptController::searchPurchaseOrders
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:311
+ * @route '/admin/goods-receipts/purchase-orders/search'
+ */
+    const searchPurchaseOrdersForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: searchPurchaseOrders.url(options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Admin\GoodsReceiptController::searchPurchaseOrders
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:311
+ * @route '/admin/goods-receipts/purchase-orders/search'
+ */
+        searchPurchaseOrdersForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: searchPurchaseOrders.url(options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Admin\GoodsReceiptController::searchPurchaseOrders
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:311
+ * @route '/admin/goods-receipts/purchase-orders/search'
+ */
+        searchPurchaseOrdersForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: searchPurchaseOrders.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    searchPurchaseOrders.form = searchPurchaseOrdersForm
+/**
+* @see \App\Http\Controllers\Admin\GoodsReceiptController::post
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:360
+ * @route '/admin/goods-receipts/{goodsReceipt}/post'
+ */
+export const post = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: post.url(args, options),
+    method: 'post',
+})
+
+post.definition = {
+    methods: ["post"],
+    url: '/admin/goods-receipts/{goodsReceipt}/post',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\Admin\GoodsReceiptController::post
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:360
+ * @route '/admin/goods-receipts/{goodsReceipt}/post'
+ */
+post.url = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { goodsReceipt: args }
+    }
+
+            if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+            args = { goodsReceipt: args.id }
+        }
+    
+    if (Array.isArray(args)) {
+        args = {
+                    goodsReceipt: args[0],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        goodsReceipt: typeof args.goodsReceipt === 'object'
+                ? args.goodsReceipt.id
+                : args.goodsReceipt,
+                }
+
+    return post.definition.url
+            .replace('{goodsReceipt}', parsedArgs.goodsReceipt.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Admin\GoodsReceiptController::post
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:360
+ * @route '/admin/goods-receipts/{goodsReceipt}/post'
+ */
+post.post = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: post.url(args, options),
+    method: 'post',
+})
+
+    /**
+* @see \App\Http\Controllers\Admin\GoodsReceiptController::post
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:360
+ * @route '/admin/goods-receipts/{goodsReceipt}/post'
+ */
+    const postForm = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: post.url(args, options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Admin\GoodsReceiptController::post
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:360
+ * @route '/admin/goods-receipts/{goodsReceipt}/post'
+ */
+        postForm.post = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: post.url(args, options),
+            method: 'post',
+        })
+    
+    post.form = postForm
+/**
+* @see \App\Http\Controllers\Admin\GoodsReceiptController::cancel
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:283
+ * @route '/admin/goods-receipts/{goodsReceipt}/cancel'
+ */
+export const cancel = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: cancel.url(args, options),
+    method: 'post',
+})
+
+cancel.definition = {
+    methods: ["post"],
+    url: '/admin/goods-receipts/{goodsReceipt}/cancel',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\Admin\GoodsReceiptController::cancel
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:283
+ * @route '/admin/goods-receipts/{goodsReceipt}/cancel'
+ */
+cancel.url = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { goodsReceipt: args }
+    }
+
+            if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+            args = { goodsReceipt: args.id }
+        }
+    
+    if (Array.isArray(args)) {
+        args = {
+                    goodsReceipt: args[0],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        goodsReceipt: typeof args.goodsReceipt === 'object'
+                ? args.goodsReceipt.id
+                : args.goodsReceipt,
+                }
+
+    return cancel.definition.url
+            .replace('{goodsReceipt}', parsedArgs.goodsReceipt.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Admin\GoodsReceiptController::cancel
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:283
+ * @route '/admin/goods-receipts/{goodsReceipt}/cancel'
+ */
+cancel.post = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: cancel.url(args, options),
+    method: 'post',
+})
+
+    /**
+* @see \App\Http\Controllers\Admin\GoodsReceiptController::cancel
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:283
+ * @route '/admin/goods-receipts/{goodsReceipt}/cancel'
+ */
+    const cancelForm = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: cancel.url(args, options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Admin\GoodsReceiptController::cancel
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:283
+ * @route '/admin/goods-receipts/{goodsReceipt}/cancel'
+ */
+        cancelForm.post = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: cancel.url(args, options),
+            method: 'post',
+        })
+    
+    cancel.form = cancelForm
+const GoodsReceiptController = { index, create, store, purchaseOrderItems, show, searchPurchaseOrders, post, cancel }
 
 export default GoodsReceiptController

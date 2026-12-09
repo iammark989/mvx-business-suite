@@ -1,16 +1,15 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEvent, useEffect, useState } from 'react';
 
-type PurchaseOrderOption = {
+
+type PurchaseOrderSearchResult = {
     id: number;
     po_number: string;
-    supplier?: {
-        name: string;
-    };
-    warehouse?: {
-        code: string;
-        name: string;
-    };
+    supplier_name: string | null;
+    warehouse_code: string | null;
+    warehouse_name: string | null;
+    order_date: string;
+    status: 'ordered' | 'partially_received';
 };
 
 type PurchaseOrderItem = {
@@ -34,15 +33,20 @@ type PurchaseOrderItemsResponse = {
     items: PurchaseOrderItem[];
 };
 
-type Props = {
-    purchaseOrders: PurchaseOrderOption[];
-};
-
-export default function Create({ purchaseOrders }: Props) {
+export default function Create() {
     const [poItems, setPoItems] = useState<PurchaseOrderItem[]>([]);
     const [quantities, setQuantities] = useState<Record<number, string>>({});
     const [loadingItems, setLoadingItems] = useState(false);
     const [itemsError, setItemsError] = useState('');
+
+    const [poSearch, setPoSearch] = useState('');
+    const [poSuggestions, setPoSuggestions] = useState<
+        PurchaseOrderSearchResult[]
+    >([]);
+    const [selectedPO, setSelectedPO] =
+        useState<PurchaseOrderSearchResult | null>(null);
+    const [searchingPOs, setSearchingPOs] = useState(false);
+    const [poSearchError, setPoSearchError] = useState('');
 
     const form = useForm({
         purchase_order_id: '',
@@ -53,6 +57,66 @@ export default function Create({ purchaseOrders }: Props) {
             quantity_received: string;
         }[],
     });
+
+
+    useEffect(() => {
+        const search = poSearch.trim();
+
+        if (selectedPO || search.length < 2) {
+            setPoSuggestions([]);
+            setSearchingPOs(false);
+            setPoSearchError('');
+            return;
+        }
+
+        const controller = new AbortController();
+
+        const timeout = setTimeout(async () => {
+            setSearchingPOs(true);
+            setPoSearchError('');
+
+            try {
+                const response = await fetch(
+                    `/admin/goods-receipts/purchase-orders/search?q=${encodeURIComponent(search)}`,
+                    {
+                        method: 'GET',
+                        headers: {
+                            Accept: 'application/json',
+                        },
+                        credentials: 'same-origin',
+                        signal: controller.signal,
+                    },
+                );
+
+                if (!response.ok) {
+                    const result = await response.json().catch(() => null);
+
+                    throw new Error(
+                        result?.message ?? 'Unable to search purchase orders.',
+                    );
+                }
+
+                const result: PurchaseOrderSearchResult[] =
+                    await response.json();
+
+                setPoSuggestions(result);
+            } catch (error) {
+                if (error instanceof Error && error.name !== 'AbortError') {
+                    setPoSearchError(error.message);
+                }
+            } finally {
+                if (!controller.signal.aborted) {
+                    setSearchingPOs(false);
+                }
+            }
+        }, 300);
+
+        return () => {
+            clearTimeout(timeout);
+            controller.abort();
+        };
+    }, [poSearch, selectedPO]);
+
 
     useEffect(() => {
         if (!form.data.purchase_order_id) {
@@ -130,6 +194,26 @@ export default function Create({ purchaseOrders }: Props) {
         }));
     }
 
+    function handleSelectPurchaseOrder(po: PurchaseOrderSearchResult) {
+        setSelectedPO(po);
+        setPoSearch(`${po.po_number} — ${po.supplier_name ?? ''}`);
+        setPoSuggestions([]);
+        setPoSearchError('');
+        setItemsError('');
+
+        form.setData('purchase_order_id', String(po.id));
+    }
+
+    function handleClearPurchaseOrder() {
+        setSelectedPO(null);
+        setPoSearch('');
+        setPoSuggestions([]);
+        setPoSearchError('');
+        setItemsError('');
+
+        form.setData('purchase_order_id', '');
+    }
+
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
@@ -187,37 +271,104 @@ export default function Create({ purchaseOrders }: Props) {
 
                     <div className="grid gap-5 md:grid-cols-2">
                         <div>
-                            <label
-                                htmlFor="purchase_order_id"
-                                className="mb-2 block text-sm font-medium"
-                            >
-                                Purchase Order
-                            </label>
+                            
 
-                            <select
-                                id="purchase_order_id"
-                                value={form.data.purchase_order_id}
-                                onChange={(event) => {
-                                    form.setData(
-                                        'purchase_order_id',
-                                        event.target.value,
-                                    );
-                                    setItemsError('');
-                                }}
-                                required
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm outline-none focus:border-primary"
-                            >
-                                <option value="">Select purchase order</option>
+                            <div className="space-y-2">
 
-                                {purchaseOrders.map((po) => (
-                                    <option key={po.id} value={po.id}>
-                                        {po.po_number}
-                                        {po.supplier?.name
-                                            ? ` — ${po.supplier.name}`
-                                            : ''}
-                                    </option>
-                                ))}
-                            </select>
+                                <label
+                                    htmlFor="purchase_order_id"
+                                    className="mb-2 block text-sm font-medium"
+                                >
+                                    Purchase Order
+                                </label>
+                                    
+                                    <div className="relative">
+                                        <input
+                                            id="purchase_order_search"
+                                            type="text"
+                                            value={poSearch}
+                                            autoComplete="off"
+                                            placeholder="Search PO number or supplier..."
+                                            onChange={(event) => {
+                                                if (selectedPO) {
+                                                    setSelectedPO(null);
+                                                    form.setData('purchase_order_id', '');
+                                                    setItemsError('');
+                                                }
+
+                                                setPoSearch(event.target.value);
+                                            }}
+                                            className="h-10 w-full rounded-md border bg-background px-3 text-sm outline-none focus:border-primary"
+                                        />
+
+                                        {selectedPO && (
+                                            <button
+                                                type="button"
+                                                onClick={handleClearPurchaseOrder}
+                                                className="mt-2 text-sm text-muted-foreground hover:text-foreground"
+                                            >
+                                                Clear selection
+                                            </button>
+                                        )}
+
+                                        {!selectedPO && poSearch.trim().length >= 2 && (
+                                            <div className="absolute z-20 mt-1 w-full rounded-md border bg-background shadow-md">
+                                                {searchingPOs && (
+                                                    <p className="px-3 py-2 text-sm text-muted-foreground">
+                                                        Searching purchase orders...
+                                                    </p>
+                                                )}
+
+                                                {poSearchError && (
+                                                    <p className="px-3 py-2 text-sm text-red-600">
+                                                        {poSearchError}
+                                                    </p>
+                                                )}
+
+                                                {!searchingPOs &&
+                                                    !poSearchError &&
+                                                    poSuggestions.length === 0 && (
+                                                        <p className="px-3 py-2 text-sm text-muted-foreground">
+                                                            No matching purchase orders found.
+                                                        </p>
+                                                    )}
+
+                                                {poSuggestions.map((po) => (
+                                                    <button
+                                                        key={po.id}
+                                                        type="button"
+                                                        onClick={() => handleSelectPurchaseOrder(po)}
+                                                        className="block w-full border-b px-3 py-3 text-left last:border-b-0 hover:bg-muted"
+                                                    >
+                                                        <div className="font-medium">
+                                                            {po.po_number}
+                                                        </div>
+
+                                                        <div className="text-sm text-muted-foreground">
+                                                            {po.supplier_name ?? 'No supplier'}
+                                                        </div>
+
+                                                        <div className="text-xs text-muted-foreground">
+                                                            {po.warehouse_code
+                                                                ? `${po.warehouse_code} — ${po.warehouse_name ?? ''}`
+                                                                : po.warehouse_name ?? 'No warehouse'}
+                                                        </div>
+
+                                                        <div className="mt-1 text-xs capitalize text-muted-foreground">
+                                                            {po.status.replace('_', ' ')}
+                                                        </div>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {form.errors.purchase_order_id && (
+                                        <p className="text-sm text-red-600">
+                                            {form.errors.purchase_order_id}
+                                        </p>
+                                    )}
+                                </div>
 
                             {form.errors.purchase_order_id && (
                                 <p className="text-sm text-destructive">
@@ -226,7 +377,7 @@ export default function Create({ purchaseOrders }: Props) {
                             )}
                         </div>
 
-                        <div>
+                        <div className="space-y-2">
                             <label
                                 htmlFor="receipt_date"
                                 className="mb-2 block text-sm font-medium"
@@ -282,6 +433,26 @@ export default function Create({ purchaseOrders }: Props) {
                         </div>
                     </div>
                 </div>
+
+                {form.errors.items && (
+                <div
+                    role="alert"
+                    className="rounded-md border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+                >
+                    <p className="font-medium">
+                        Unable to create Goods Receipt
+                    </p>
+
+                    <p className="mt-1">
+                        {form.errors.items}
+                    </p>
+
+                    <p className="mt-2 text-xs">
+                        Purchase Order availability may have changed after you
+                        selected it. Review the available quantities and try again.
+                    </p>
+                </div>
+            )}            
 
                 {/* Purchase Order Items */}
                 <div className="rounded-xl border bg-card p-6">
@@ -416,11 +587,6 @@ export default function Create({ purchaseOrders }: Props) {
                         </div>
                     )}
 
-                    {form.errors.items && (
-                        <p className="px-4 py-3 text-sm text-destructive">
-                            {form.errors.items}
-                        </p>
-                    )}
                 </div>
 
                 {/* Actions */}
@@ -440,7 +606,7 @@ export default function Create({ purchaseOrders }: Props) {
                                 !form.data.purchase_order_id ||
                                 poItems.length === 0
                             }
-                            className="inline-flex h-10 items-center justify-center rounded-lg bg-sky-600 px-5 text-sm font-medium text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="cursor-pointer inline-flex h-10 items-center justify-center rounded-lg bg-sky-600 px-5 text-sm font-medium text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {form.processing ? 'Saving...' : 'Save as Draft'}
                         </button>

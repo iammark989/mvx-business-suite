@@ -125,7 +125,7 @@ export default function Index() {
 
                 {/* Goods Receipt List */}
                 <div className="rounded-xl border bg-card">
-                    <div className="flex flex-col gap-4 border-b p-4">
+                    <div className="flex flex-col gap-4 border-b p-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <h2 className="font-semibold">
                                 Goods Receipt List

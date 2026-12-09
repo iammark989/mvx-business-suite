@@ -49,7 +49,7 @@ interface CreatePurchaseOrderProps {
     warehouses: WarehouseOption[];
 }
 
-export default function CreatePurchaseOrder({
+export default function Create({
     suppliers,
     warehouses,
 }: CreatePurchaseOrderProps) {
@@ -308,26 +308,19 @@ const removeLine = (index: number) => {
         <>
             <Head title="Create Purchase Order" />
 
-            <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
+            <div className="space-y-6 p-4">
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div>
-                        <h1 className="text-2xl font-semibold text-gray-900">
-                            Create Purchase Order
-                        </h1>
-                        <p className="mt-1 text-sm text-gray-500">
-                            Prepare a purchase order for your supplier.
-                        </p>
+                    <h1 className="text-2xl font-semibold tracking-tight">
+                        Create Purchase Order
+                    </h1>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        Prepare a purchase order for your supplier.
+                    </p>
                     </div>
-
-                    <a
-                        href="/admin/purchase-orders"
-                        className="inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                    >
-                        Back to Purchase Orders
-                    </a>
                 </div>
 
-                <form onSubmit={submit} className="space-y-6">
+                <form onSubmit={submit} className="max-w-6xl space-y-6">
                     {/* Purchase Order Information */}
                     <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                         <h2 className="mb-5 text-lg font-semibold text-gray-900">
@@ -785,3 +778,16 @@ const removeLine = (index: number) => {
         </>
     );
 }
+
+Create.layout = {
+    breadcrumbs: [
+        {
+            title: 'Purchase Orders',
+            href: '/admin/purchase-orders',
+        },
+        {
+            title: 'Create Purchase Order',
+            href: '/admin/purchase-orders/create',
+        },
+    ],
+};

@@ -124,12 +124,14 @@ export default function Index() {
                         </p>
                     </div>
 
-                    <Link
-                        href="/admin/purchase-orders/create"
-                        className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
-                    >
-                        + Create Purchase Order
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                            href="/admin/purchase-orders/create"
+                            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+                        >
+                            + Create Purchase Order
+                        </Link>
+                    </div>
                 </div>
 
                 {/* Notification */}

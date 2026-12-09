@@ -38,7 +38,7 @@ type Props = {
     purchaseOrders: PurchaseOrderOption[];
 };
 
-export default function CreateGoodsReceipt({ purchaseOrders }: Props) {
+export default function Create({ purchaseOrders }: Props) {
     const [poItems, setPoItems] = useState<PurchaseOrderItem[]>([]);
     const [quantities, setQuantities] = useState<Record<number, string>>({});
     const [loadingItems, setLoadingItems] = useState(false);
@@ -162,44 +162,34 @@ export default function CreateGoodsReceipt({ purchaseOrders }: Props) {
         <>
         <Head title="Create Goods Receipt" />
         
-        <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
+        <div className="space-y-6 p-4">
             {/* Page Header */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h1 className="text-2xl font-semibold text-gray-900">
+                    <h1 className="text-2xl font-semibold tracking-tight">
                         Create Goods Receipt
                     </h1>
-
-                    <p className="mt-1 text-sm text-gray-500">
+                    <p className="mt-1 text-sm text-muted-foreground">
                         Record items received from a purchase order.
                     </p>
                 </div>
-
-                <Link
-                    href="/admin/goods-receipts"
-                    className="inline-flex h-10 items-center justify-center rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
-                >
-                    Back to Goods Receipts
-                </Link>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} className="max-w-5xl space-y-6">
                 {/* Receipt Details */}
-                <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-                    <div className="mb-5">
-                        <h2 className="text-lg font-semibold text-gray-900">
-                            Receipt Information
-                        </h2>
-                        <p className="mt-1 text-sm text-gray-500">
-                            Choose the purchase order and enter the receipt date.
+                <div className="rounded-xl border bg-card p-6">
+                    <div className="mb-6">
+                        <h2 className="font-semibold">Receipt Information</h2>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Select the purchase order and enter the receipt details.
                         </p>
                     </div>
 
                     <div className="grid gap-5 md:grid-cols-2">
-                        <div className="space-y-2">
+                        <div>
                             <label
                                 htmlFor="purchase_order_id"
-                                className="text-sm font-medium"
+                                className="mb-2 block text-sm font-medium"
                             >
                                 Purchase Order
                             </label>
@@ -215,7 +205,7 @@ export default function CreateGoodsReceipt({ purchaseOrders }: Props) {
                                     setItemsError('');
                                 }}
                                 required
-                                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                className="h-10 w-full rounded-md border bg-background px-3 text-sm outline-none focus:border-primary"
                             >
                                 <option value="">Select purchase order</option>
 
@@ -236,10 +226,10 @@ export default function CreateGoodsReceipt({ purchaseOrders }: Props) {
                             )}
                         </div>
 
-                        <div className="space-y-2">
+                        <div>
                             <label
                                 htmlFor="receipt_date"
-                                className="text-sm font-medium"
+                                className="mb-2 block text-sm font-medium"
                             >
                                 Receipt Date
                             </label>
@@ -255,7 +245,7 @@ export default function CreateGoodsReceipt({ purchaseOrders }: Props) {
                                     )
                                 }
                                 required
-                                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:ring-sky-500"
+                                className="h-10 w-full rounded-md border bg-background px-3 text-sm outline-none focus:border-primary"
                             />
 
                             {form.errors.receipt_date && (
@@ -268,7 +258,7 @@ export default function CreateGoodsReceipt({ purchaseOrders }: Props) {
                         <div className="space-y-2 md:col-span-2">
                             <label
                                 htmlFor="notes"
-                                className="text-sm font-medium"
+                                className="mb-2 block text-sm font-medium"
                             >
                                 Notes
                             </label>
@@ -281,7 +271,7 @@ export default function CreateGoodsReceipt({ purchaseOrders }: Props) {
                                 }
                                 rows={3}
                                 placeholder="Optional receipt notes..."
-                                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-sky-500 focus:ring-sky-500"
+                                className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
                             />
 
                             {form.errors.notes && (
@@ -294,7 +284,7 @@ export default function CreateGoodsReceipt({ purchaseOrders }: Props) {
                 </div>
 
                 {/* Purchase Order Items */}
-                <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <div className="rounded-xl border bg-card p-6">
                     <div className="mb-5">
                         <h2 className="text-lg font-semibold text-gray-900">
                             Items to Receive
@@ -460,3 +450,15 @@ export default function CreateGoodsReceipt({ purchaseOrders }: Props) {
         </>
     );
 }
+Create.layout = {
+    breadcrumbs: [
+        {
+            title: 'Goods Receipts',
+            href: '/admin/goods-receipts',
+        },
+        {
+            title: 'Create Goods Receipt',
+            href: '/admin/goods-receipts/create',
+        },
+    ],
+};

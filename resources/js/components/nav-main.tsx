@@ -64,6 +64,25 @@ export function NavMain() {
     // Administration
     const canViewUsers = auth.permissions.includes('users.view');
 
+    // Purchasing
+    // Purchase Orders and Goods Receipts will be added when implemented.
+    const canViewPurchaseOrders = auth.permissions.includes(
+        'purchase-orders.view',
+    );
+
+    const canViewGoodsReceipts = auth.permissions.includes(
+        'goods-receipts.view',
+    );
+
+    const isPurchaseOrdersSectionActive =
+        isCurrentOrParentUrl('/admin/purchase-orders');
+
+    const isGoodsReceiptsSectionActive =
+        isCurrentOrParentUrl('/admin/goods-receipts');
+
+    const isPurchasingSectionActive =
+        isPurchaseOrdersSectionActive || isGoodsReceiptsSectionActive;
+
     // Active navigation states
     const isUsersSectionActive = isCurrentOrParentUrl(users.index());
     const isUomsSectionActive = isCurrentOrParentUrl('/admin/uoms');
@@ -102,6 +121,11 @@ export function NavMain() {
         isBusinessSetupSectionActive,
     );
 
+    const [purchasingOpen, setPurchasingOpen] = useState(
+        isPurchasingSectionActive,
+    );
+
+
     useEffect(() => {
         if (isInventorySectionActive) {
             setInventoryOpen(true);
@@ -119,6 +143,12 @@ export function NavMain() {
             setBusinessSetupOpen(true);
         }
     }, [isBusinessSetupSectionActive]);
+
+    useEffect(() => {
+        if (isPurchasingSectionActive) {
+            setPurchasingOpen(true);
+        }
+    }, [isPurchasingSectionActive]);
 
     return (
         <>
@@ -252,7 +282,73 @@ export function NavMain() {
             )}
 
             {/* Purchasing */}
-            {/* Purchase Orders and Goods Receipts will be added when implemented. */}
+            
+            {/* Purchasing */}
+            {(canViewPurchaseOrders || canViewGoodsReceipts) && (
+                <SidebarGroup className="px-2 py-0">
+                    <Collapsible
+                        open={purchasingOpen}
+                        onOpenChange={setPurchasingOpen}
+                        className="group/collapsible"
+                    >
+                        <SidebarMenu>
+                            <SidebarMenuItem>
+                                <CollapsibleTrigger asChild>
+                                    <SidebarMenuButton
+                                        tooltip="Purchasing"
+                                        isActive={isPurchasingSectionActive}
+                                    >
+                                        <ClipboardList />
+                                        <span>Purchasing</span>
+                                        <ChevronDown className="ml-auto transition-transform group-data-[state=open]/collapsible:rotate-180" />
+                                    </SidebarMenuButton>
+                                </CollapsibleTrigger>
+
+                                <CollapsibleContent>
+                                    <SidebarMenuSub>
+                                        {canViewPurchaseOrders && (
+                                            <SidebarMenuSubItem>
+                                                <SidebarMenuSubButton
+                                                    asChild
+                                                    isActive={isPurchaseOrdersSectionActive}
+                                                >
+                                                    <Link
+                                                        href="/admin/purchase-orders"
+                                                        prefetch
+                                                    >
+                                                        <ClipboardList />
+                                                        <span>Purchase Orders</span>
+                                                    </Link>
+                                                </SidebarMenuSubButton>
+                                            </SidebarMenuSubItem>
+                                        )}
+
+                                        {canViewGoodsReceipts && (
+                                            <SidebarMenuSubItem>
+                                                <SidebarMenuSubButton
+                                                    asChild
+                                                    isActive={isGoodsReceiptsSectionActive}
+                                                >
+                                                    <Link
+                                                        href="/admin/goods-receipts"
+                                                        prefetch
+                                                    >
+                                                        <Truck />
+                                                        <span>Goods Receipts</span>
+                                                    </Link>
+                                                </SidebarMenuSubButton>
+                                            </SidebarMenuSubItem>
+                                        )}
+                                    </SidebarMenuSub>
+                                </CollapsibleContent>
+                            </SidebarMenuItem>
+                        </SidebarMenu>
+                    </Collapsible>
+                </SidebarGroup>
+            )}
+
+            
+
 
             {/* Business Setup */}
             {(canImportItems ||

@@ -1,4 +1,6 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
 
 type Supplier = {
     id: number;
@@ -49,6 +51,10 @@ type Notification = {
 type PageProps = {
     purchaseOrders: PaginatedPurchaseOrders;
     notification: Notification;
+    filters: {
+        search: string | null;
+        status: string | null;
+    };
 };
 
 function StatusBadge({ status }: { status: string }) {
@@ -104,8 +110,28 @@ function renderNotification(notification: Notification) {
 }
 
 export default function Index() {
-    const { purchaseOrders, notification } =
+    const { purchaseOrders, notification, filters } =
         usePage<PageProps>().props;
+
+    const [search, setSearch] = useState(filters.search ?? '');
+    const [status, setStatus] = useState(filters.status ?? '');
+
+    function handleSearch(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+
+        router.get(
+            '/admin/purchase-orders',
+            {
+                search: search || undefined,
+                status: status || undefined,
+            },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
+    }
 
     return (
         <>
@@ -139,6 +165,7 @@ export default function Index() {
 
                 {/* Purchase Order List */}
                 <div className="rounded-xl border bg-card">
+                    
                     <div className="flex flex-col gap-4 border-b p-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <h2 className="font-semibold">
@@ -149,6 +176,68 @@ export default function Index() {
                                 {purchaseOrders.total} purchase orders
                             </p>
                         </div>
+
+                        <form
+                            onSubmit={handleSearch}
+                            className="flex flex-col gap-3 sm:flex-row sm:items-end"
+                        >
+                            <div className="flex-1">
+                                <label
+                                    htmlFor="search"
+                                    className="mb-1 block text-sm font-medium"
+                                >
+                                    Search
+                                </label>
+
+                                <input
+                                    id="search"
+                                    type="text"
+                                    value={search}
+                                    onChange={(event) => setSearch(event.target.value)}
+                                    placeholder="PO number or supplier"
+                                    className="h-9 w-full rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                                />
+                            </div>
+
+                            <div className="w-full sm:w-48">
+                                <label
+                                    htmlFor="status"
+                                    className="mb-1 block text-sm font-medium"
+                                >
+                                    Status
+                                </label>
+
+                                <select
+                                    id="status"
+                                    value={status}
+                                    onChange={(event) => setStatus(event.target.value)}
+                                    className="h-9 w-full rounded-md border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                                >
+                                    <option value="">All statuses</option>
+                                    <option value="draft">Draft</option>
+                                    <option value="ordered">Ordered</option>
+                                    <option value="partially_received">Partially Received</option>
+                                    <option value="received">Received</option>
+                                    <option value="cancelled">Cancelled</option>
+                                </select>
+                            </div>
+
+                            <div className="flex gap-2">
+                                <button
+                                    type="submit"
+                                    className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+                                >
+                                    Search
+                                </button>
+
+                                <Link
+                                    href="/admin/purchase-orders"
+                                    className="inline-flex h-9 items-center justify-center rounded-md border px-4 text-sm font-medium hover:bg-muted"
+                                >
+                                    Reset
+                                </Link>
+                            </div>
+                        </form>
                     </div>
 
                     {/* Table */}

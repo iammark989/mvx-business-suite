@@ -72,6 +72,7 @@ class PermissionSeeder extends Seeder
             'customers.view',
             'customers.create',
             'customers.update',
+            'customers.manage-status',
 
             // Suppliers
             'suppliers.view',
@@ -224,6 +225,7 @@ class PermissionSeeder extends Seeder
                 'customers.view',
                 'customers.create',
                 'customers.update',
+                'customers.manage-status',
 
                 'suppliers.view',
                 'suppliers.create',
@@ -318,6 +320,7 @@ class PermissionSeeder extends Seeder
                 'customers.view',
                 'customers.create',
                 'customers.update',
+                'customers.manage-status',
 
                 'suppliers.view',
                 'suppliers.create',
@@ -421,11 +424,13 @@ class PermissionSeeder extends Seeder
                 'categories.view',
                 'suppliers.view',
                 'brands.view',
+                
+                'price-types.view',
+                'tax-configurations.view',
+
                 'customers.view',
                 'customers.create',
                 'customers.update',
-                'price-types.view',
-                'tax-configurations.view',
 
                 'warehouses.view',
                 'inventory.view',

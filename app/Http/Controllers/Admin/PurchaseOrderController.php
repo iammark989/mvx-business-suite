@@ -18,23 +18,61 @@ use Illuminate\Support\Facades\Auth;
 
 class PurchaseOrderController extends Controller
 {
-    public function index()
+    
+    public function index(Request $request)
     {
         Gate::authorize('purchase-orders.view');
 
-       $purchaseOrders = PurchaseOrder::query()
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => [
+                'nullable',
+                Rule::in([
+                    'draft',
+                    'ordered',
+                    'partially_received',
+                    'received',
+                    'cancelled',
+                ]),
+            ],
+        ]);
+
+        $search = trim($validated['search'] ?? '');
+        $status = $validated['status'] ?? '';
+
+        $purchaseOrders = PurchaseOrder::query()
             ->with([
                 'supplier:id,name',
                 'warehouse:id,name',
                 'creator:id,name',
             ])
             ->withCount('items')
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($subQuery) use ($search) {
+                    $subQuery
+                        ->where('po_number', 'like', "%{$search}%")
+                        ->orWhereHas('supplier', function ($supplierQuery) use ($search) {
+                            $supplierQuery->where(
+                                'name',
+                                'like',
+                                "%{$search}%"
+                            );
+                        });
+                });
+            })
+            ->when($status !== '', function ($query) use ($status) {
+                $query->where('status', $status);
+            })
             ->latest()
             ->paginate(15)
             ->withQueryString();
 
         return Inertia::render('admin/purchase-orders/index', [
             'purchaseOrders' => $purchaseOrders,
+            'filters' => [
+                'search' => $search,
+                'status' => $status,
+            ],
         ]);
     }
 

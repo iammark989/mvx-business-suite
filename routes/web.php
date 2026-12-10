@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\GoodsReceiptController;
 use App\Http\Controllers\Admin\InventoryStockController;
 use App\Http\Controllers\Admin\ItemController;
@@ -562,6 +563,29 @@ Route::middleware(['auth', 'verified'])
                     'cancel',
                 ])->name('cancel');    
             });
+
+             Route::prefix('customers')
+            ->name('customers.')
+            ->group(function () {
+                Route::get('/', [CustomerController::class, 'index'])
+                    ->name('index');
+
+                Route::get('/create', [CustomerController::class, 'create'])
+                    ->name('create');
+
+                Route::post('/', [CustomerController::class, 'store'])
+                    ->name('store');
+
+                Route::get('/{customer}/edit', [CustomerController::class, 'edit'])
+                    ->name('edit');
+                
+                Route::put('/{customer}', [CustomerController::class, 'update'])
+                    ->name('update');
+                
+                Route::patch('/{customer}/status', [CustomerController::class, 'updateStatus'])
+                    ->name('status');    
+            });
+            
 
             
     });

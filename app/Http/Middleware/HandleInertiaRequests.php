@@ -118,6 +118,12 @@ class HandleInertiaRequests extends Middleware
                         'items.manage-status',
                         'items.import',
                         'master-data-import.view',
+
+                        // Customers
+                        'customers.view',
+                        'customers.create',
+                        'customers.update',
+                        'customers.manage-status',
                         
                         // User Management
                         'users.view',

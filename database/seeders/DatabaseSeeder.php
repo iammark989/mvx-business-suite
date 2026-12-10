@@ -21,6 +21,8 @@ class DatabaseSeeder extends Seeder
             UomSeeder::class,
             PriceTypeSeeder::class,
             TaxConfigurationSeeder::class,
+            PaymentMethodSeeder::class,
+            PaymentTermSeeder::class,
         ]);
     }
 }

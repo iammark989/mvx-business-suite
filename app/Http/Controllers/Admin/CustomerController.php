@@ -129,6 +129,7 @@ class CustomerController extends Controller
                 'required',
                 'string',
                 'max:150',
+                Rule::unique('customers', 'name'),
             ],
             'contact_person' => ['nullable', 'string', 'max:150'],
             'phone' => ['nullable', 'string', 'max:30'],
@@ -255,7 +256,7 @@ class CustomerController extends Controller
                 Rule::unique('customers', 'customer_code')
                     ->ignore($customer->id),
             ],
-            'name' => ['required', 'string', 'max:150'],
+            'name' => ['required', 'string', 'max:150', Rule::unique('customers', 'name')->ignore($customer->id),],
             'contact_person' => ['nullable', 'string', 'max:150'],
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:150'],

@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\OpeningInventoryController;
 use App\Http\Controllers\Admin\PhysicalInventoryCountController;
 use App\Http\Controllers\Admin\PriceTypeController;
 use App\Http\Controllers\Admin\PurchaseOrderController;
+use App\Http\Controllers\Admin\SalesController;
 use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\Admin\TaxConfigurationController;
 use App\Http\Controllers\Admin\UomController;
@@ -587,6 +588,30 @@ Route::middleware(['auth', 'verified'])
                     
                 Route::get('/{customer}', [CustomerController::class, 'show'])
                     ->name('show');    
+            });
+
+            Route::prefix('sales')->name('sales.')->group(function () {
+                Route::get('/', [SalesController::class, 'index'])
+                    ->name('index');
+
+                Route::get('/create', [SalesController::class, 'create'])
+                    ->name('create');
+
+                // Item search — keep before dynamic {sale} routes
+                Route::get('/items/search', [SalesController::class, 'searchItems'])
+                    ->name('items.search');
+
+                Route::post('/', [SalesController::class, 'store'])
+                    ->name('store');
+
+                Route::get('/{sale}', [SalesController::class, 'show'])
+                    ->name('show');
+
+                Route::get('/{sale}/edit', [SalesController::class, 'edit'])
+                    ->name('edit');
+
+                Route::put('/{sale}', [SalesController::class, 'update'])
+                    ->name('update');
             });
             
 

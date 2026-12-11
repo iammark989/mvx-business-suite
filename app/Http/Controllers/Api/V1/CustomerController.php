@@ -104,4 +104,31 @@ class CustomerController extends Controller
         ]);
     }
 
+
+    /**
+     * Display customer credit configuration.
+     */
+    public function credit(Customer $customer)
+    {
+        Gate::authorize('customers.view-credit');
+
+        abort_unless($customer->is_active, 404);
+
+        $customer->load('paymentTerm:id,code,name,days');
+
+        return response()->json([
+            'data' => [
+                'customer_id' => $customer->id,
+                'customer_code' => $customer->customer_code,
+                'customer_name' => $customer->name,
+                'credit_enabled' => $customer->credit_enabled,
+                'credit_limit' => $customer->credit_enabled
+                    ? $customer->credit_limit
+                    : '0.00',
+                'payment_term' => $customer->paymentTerm,
+            ],
+        ]);
+    }
+
+
 }

@@ -124,6 +124,7 @@ class HandleInertiaRequests extends Middleware
                         'customers.create',
                         'customers.update',
                         'customers.manage-status',
+                        'customers.view-credit',
                         
                         // User Management
                         'users.view',

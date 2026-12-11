@@ -25,7 +25,11 @@ Route::prefix('v1')->group(function () {
             
         Route::get('/customers/{customer}', [CustomerController::class, 'show'])
             ->whereNumber('customer')
-            ->name('api.v1.customers.show');    
+            ->name('api.v1.customers.show');   
+            
+        Route::get('/customers/{customer}/credit', [CustomerController::class, 'credit'])
+            ->whereNumber('customer')
+            ->name('api.v1.customers.credit');    
     });
 
 });

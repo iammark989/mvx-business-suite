@@ -179,6 +179,108 @@ show.head = (args: { customer: number | { id: number } } | [customer: number | {
         })
     
     show.form = showForm
-const CustomerController = { index, show }
+/**
+* @see \App\Http\Controllers\Api\V1\CustomerController::credit
+ * @see app/Http/Controllers/Api/V1/CustomerController.php:111
+ * @route '/api/v1/customers/{customer}/credit'
+ */
+export const credit = (args: { customer: number | { id: number } } | [customer: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: credit.url(args, options),
+    method: 'get',
+})
+
+credit.definition = {
+    methods: ["get","head"],
+    url: '/api/v1/customers/{customer}/credit',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\Api\V1\CustomerController::credit
+ * @see app/Http/Controllers/Api/V1/CustomerController.php:111
+ * @route '/api/v1/customers/{customer}/credit'
+ */
+credit.url = (args: { customer: number | { id: number } } | [customer: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { customer: args }
+    }
+
+            if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+            args = { customer: args.id }
+        }
+    
+    if (Array.isArray(args)) {
+        args = {
+                    customer: args[0],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        customer: typeof args.customer === 'object'
+                ? args.customer.id
+                : args.customer,
+                }
+
+    return credit.definition.url
+            .replace('{customer}', parsedArgs.customer.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Api\V1\CustomerController::credit
+ * @see app/Http/Controllers/Api/V1/CustomerController.php:111
+ * @route '/api/v1/customers/{customer}/credit'
+ */
+credit.get = (args: { customer: number | { id: number } } | [customer: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: credit.url(args, options),
+    method: 'get',
+})
+/**
+* @see \App\Http\Controllers\Api\V1\CustomerController::credit
+ * @see app/Http/Controllers/Api/V1/CustomerController.php:111
+ * @route '/api/v1/customers/{customer}/credit'
+ */
+credit.head = (args: { customer: number | { id: number } } | [customer: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: credit.url(args, options),
+    method: 'head',
+})
+
+    /**
+* @see \App\Http\Controllers\Api\V1\CustomerController::credit
+ * @see app/Http/Controllers/Api/V1/CustomerController.php:111
+ * @route '/api/v1/customers/{customer}/credit'
+ */
+    const creditForm = (args: { customer: number | { id: number } } | [customer: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: credit.url(args, options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Api\V1\CustomerController::credit
+ * @see app/Http/Controllers/Api/V1/CustomerController.php:111
+ * @route '/api/v1/customers/{customer}/credit'
+ */
+        creditForm.get = (args: { customer: number | { id: number } } | [customer: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: credit.url(args, options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Api\V1\CustomerController::credit
+ * @see app/Http/Controllers/Api/V1/CustomerController.php:111
+ * @route '/api/v1/customers/{customer}/credit'
+ */
+        creditForm.head = (args: { customer: number | { id: number } } | [customer: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: credit.url(args, {
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    credit.form = creditForm
+const CustomerController = { index, show, credit }
 
 export default CustomerController

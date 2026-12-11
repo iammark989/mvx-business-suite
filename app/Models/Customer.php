@@ -15,6 +15,7 @@ class Customer extends Model
         'phone',
         'email',
         'address',
+        'store_photo_path',
         'tax_number',
         'price_type_id',
         'payment_term_id',

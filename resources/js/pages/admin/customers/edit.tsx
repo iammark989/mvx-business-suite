@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { FormEvent } from 'react';
+import { FormEvent,useState  } from 'react';
 
 type Customer = {
     id: number;
@@ -16,6 +16,7 @@ type Customer = {
     credit_limit: string | number;
     latitude: string | number | null;
     longitude: string | number | null;
+    store_photo_path: string | null;
 };
 
 type PriceType = {
@@ -56,12 +57,27 @@ export default function Edit({
         credit_limit: String(customer.credit_limit ?? ''),
         latitude: customer.latitude == null ? '' : String(customer.latitude),
         longitude: customer.longitude == null ? '' : String(customer.longitude),
+        store_photo: null as File | null,
     });
+
+    const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+
+    function handlePhotoChange(file: File | null) {
+        setData('store_photo', file);
+
+        if (photoPreview) {
+            URL.revokeObjectURL(photoPreview);
+        }
+
+        setPhotoPreview(file ? URL.createObjectURL(file) : null);
+    }
 
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
-        put(`/admin/customers/${customer.id}`);
+        put(`/admin/customers/${customer.id}`, {
+            forceFormData: true,
+        });
     }
 
     return (
@@ -236,6 +252,86 @@ export default function Edit({
                             </div>
                         </div>
                     </div>
+
+
+                    {/* Store / Company Photo */}
+                    <div className="rounded-xl border bg-card p-6">
+                        <div className="mb-6">
+                            <h2 className="font-semibold">Store / Company Photo</h2>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                View or replace the customer's store or business photo.
+                            </p>
+                        </div>
+
+                        <div className="space-y-4">
+                            {(photoPreview || customer.store_photo_path) && (
+                                <div className="overflow-hidden rounded-lg border">
+                                    <img
+                                        src={
+                                            photoPreview ??
+                                            `/storage/${customer.store_photo_path}`
+                                        }
+                                        alt="Customer store"
+                                        className="h-56 w-full object-cover"
+                                    />
+                                </div>
+                            )}
+
+                            {!photoPreview && !customer.store_photo_path && (
+                                <div className="flex h-40 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
+                                    No store photo uploaded.
+                                </div>
+                            )}
+
+                            <div>
+                                <label
+                                    htmlFor="store_photo"
+                                    className="mb-2 block text-sm font-medium"
+                                >
+                                    Replace Store Photo
+                                </label>
+
+                                <input
+                                    id="store_photo"
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    onChange={(event) =>
+                                        handlePhotoChange(event.target.files?.[0] ?? null)
+                                    }
+                                    className="block w-full text-sm file:mr-4 file:rounded-md file:border-0 file:bg-muted file:px-4 file:py-2 file:text-sm file:font-medium"
+                                />
+
+                                {errors.store_photo && (
+                                    <p className="mt-1 text-sm text-destructive">
+                                        {errors.store_photo}
+                                    </p>
+                                )}
+
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    JPG, PNG, or WebP. Maximum size: 5 MB.
+                                    Leave empty to retain the existing photo.
+                                </p>
+                            </div>
+
+                            {photoPreview && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        handlePhotoChange(null);
+                                        const input = document.getElementById(
+                                            'store_photo',
+                                        ) as HTMLInputElement | null;
+
+                                        if (input) input.value = '';
+                                    }}
+                                    className="text-sm font-medium text-destructive hover:underline"
+                                >
+                                    Cancel selected replacement
+                                </button>
+                            )}
+                        </div>
+                    </div>
+
 
                     {/* Customer Settings */}
                     <div className="rounded-xl border bg-card p-6">

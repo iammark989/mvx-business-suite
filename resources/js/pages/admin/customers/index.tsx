@@ -132,6 +132,13 @@ export default function Index({ customers, filters }: PageProps) {
     function renderActions(customer: Customer) {
         return (
             <div className="flex items-center justify-end gap-3">
+
+                <Link
+                    href={`/admin/customers/${customer.id}`}
+                    className="text-sm font-medium text-primary hover:underline"
+                >
+                    View
+                </Link>
                 {canUpdate && (
                     <Link
                         href={`/admin/customers/${customer.id}/edit`}

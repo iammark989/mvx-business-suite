@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { FormEvent } from 'react';
+import { FormEvent, useState  } from 'react';
 
 interface PriceType {
     id: number;
@@ -37,12 +37,27 @@ export default function Create({
         credit_limit: '',
         latitude: '',
         longitude: '',
+        store_photo: null as File | null,
     });
+
+    const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+
+    function handlePhotoChange(file: File | null) {
+        setData('store_photo', file);
+
+        if (photoPreview) {
+            URL.revokeObjectURL(photoPreview);
+        }
+
+        setPhotoPreview(file ? URL.createObjectURL(file) : null);
+    }
 
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
-        post('/admin/customers');
+        post('/admin/customers', {
+            forceFormData: true,
+        });
     }
 
     function handleCreditToggle(enabled: boolean) {
@@ -341,6 +356,69 @@ export default function Create({
                             </div>
                         </div>
                     </div>
+
+
+                    {/* Store / Company Photo */}
+                    <div className="rounded-xl border bg-card p-6">
+                        <div className="mb-6">
+                            <h2 className="font-semibold">Store / Company Photo</h2>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                Upload a photo of the customer's store or business establishment.
+                            </p>
+                        </div>
+
+                        <div className="space-y-4">
+                            {photoPreview && (
+                                <div className="overflow-hidden rounded-lg border">
+                                    <img
+                                        src={photoPreview}
+                                        alt="Store preview"
+                                        className="h-56 w-full object-cover"
+                                    />
+                                </div>
+                            )}
+
+                            <div>
+                                <label
+                                    htmlFor="store_photo"
+                                    className="mb-2 block text-sm font-medium"
+                                >
+                                    Upload Photo (Optional)
+                                </label>
+
+                                <input
+                                    id="store_photo"
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    onChange={(event) =>
+                                        handlePhotoChange(event.target.files?.[0] ?? null)
+                                    }
+                                    className="block w-full text-sm file:mr-4 file:rounded-md file:border-0 file:bg-muted file:px-4 file:py-2 file:text-sm file:font-medium hover:file:bg-muted/80"
+                                />
+
+                                {errors.store_photo && (
+                                    <p className="mt-1 text-sm text-destructive">
+                                        {errors.store_photo}
+                                    </p>
+                                )}
+
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    Accepted formats: JPG, PNG, WebP. Maximum file size: 5 MB.
+                                </p>
+                            </div>
+
+                            {photoPreview && (
+                                <button
+                                    type="button"
+                                    onClick={() => handlePhotoChange(null)}
+                                    className="text-sm font-medium text-destructive hover:underline"
+                                >
+                                    Remove selected photo
+                                </button>
+                            )}
+                        </div>
+                    </div>
+
 
                     {/* Customer Settings */}
                     <div className="rounded-xl border bg-card p-6">

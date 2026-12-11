@@ -583,7 +583,10 @@ Route::middleware(['auth', 'verified'])
                     ->name('update');
                 
                 Route::patch('/{customer}/status', [CustomerController::class, 'updateStatus'])
-                    ->name('status');    
+                    ->name('status');
+                    
+                Route::get('/{customer}', [CustomerController::class, 'show'])
+                    ->name('show');    
             });
             
 

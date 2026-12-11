@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\Storage;
 use App\Models\Customer;
 use App\Models\PaymentTerm;
 use App\Models\PriceType;
@@ -58,6 +59,23 @@ class CustomerController extends Controller
                 'search' => $search,
                 'status' => $status,
             ],
+        ]);
+    }
+
+    /**
+     * Display customer details.
+     */
+    public function show(Customer $customer)
+    {
+        Gate::authorize('customers.view');
+
+        $customer->load([
+            'priceType:id,code,name',
+            'paymentTerm:id,code,name,days',
+        ]);
+
+        return Inertia::render('admin/customers/show', [
+            'customer' => $customer,
         ]);
     }
 
@@ -135,6 +153,13 @@ class CustomerController extends Controller
                         ->where('is_active', true)),
             ],
 
+            'store_photo' => [
+                'nullable',
+                'image',
+                'mimes:jpeg,png,webp',
+                'max:5120',
+            ],
+
             'credit_enabled' => ['required', 'boolean'],
 
             'latitude' => [
@@ -164,6 +189,12 @@ class CustomerController extends Controller
             : 0;
 
         $validated['is_active'] = true;
+
+        if ($request->hasFile('store_photo')) {
+            $validated['store_photo_path'] = $request
+                ->file('store_photo')
+                ->store('customers', 'public');
+        }
 
         Customer::create($validated);
 
@@ -248,6 +279,13 @@ class CustomerController extends Controller
                         ->where('is_active', true)),
             ],
 
+            'store_photo' => [
+                'nullable',
+                'image',
+                'mimes:jpeg,png,webp',
+                'max:5120',
+            ],
+
             'credit_enabled' => ['required', 'boolean'],
 
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
@@ -266,6 +304,18 @@ class CustomerController extends Controller
         $validated['credit_limit'] = $creditEnabled
             ? $validated['credit_limit']
             : 0;
+
+        if ($request->hasFile('store_photo')) {
+            $newPhotoPath = $request
+                ->file('store_photo')
+                ->store('customers', 'public');
+
+            if ($customer->store_photo_path) {
+                Storage::disk('public')->delete($customer->store_photo_path);
+            }
+
+            $validated['store_photo_path'] = $newPhotoPath;
+        }
 
         $customer->update($validated);
 

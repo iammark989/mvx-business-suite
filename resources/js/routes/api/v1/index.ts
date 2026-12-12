@@ -1,5 +1,6 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition } from './../../../wayfinder'
 import customers from './customers'
+import items from './items'
 /**
 * @see \App\Http\Controllers\Api\V1\AuthController::login
  * @see app/Http/Controllers/Api/V1/AuthController.php:15
@@ -193,6 +194,7 @@ const v1 = {
 logout: Object.assign(logout, logout),
 me: Object.assign(me, me),
 customers: Object.assign(customers, customers),
+items: Object.assign(items, items),
 }
 
 export default v1

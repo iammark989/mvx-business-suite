@@ -1,10 +1,11 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CustomerController;
+use App\Http\Controllers\Api\V1\ItemController;
+use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\V1\AuthController;
-use App\Http\Middleware\EnsureUserIsActive;
-use App\Http\Controllers\Api\V1\CustomerController;
 
 Route::prefix('v1')->group(function () {
 
@@ -29,7 +30,20 @@ Route::prefix('v1')->group(function () {
             
         Route::get('/customers/{customer}/credit', [CustomerController::class, 'credit'])
             ->whereNumber('customer')
-            ->name('api.v1.customers.credit');    
+            ->name('api.v1.customers.credit');
+            
+        Route::get('/items/search', [ItemController::class, 'search'])
+            ->name('api.v1.items.search');
+            
+        Route::get('/items/search', [ItemController::class, 'search'])
+            ->name('api.v1.items.search');
+
+        Route::get('/items/{item}', [ItemController::class, 'show'])
+            ->whereNumber('item')
+            ->name('api.v1.items.show');
+            
+        Route::get('/items/barcode/{barcode}', [ItemController::class, 'showByBarcode'])
+            ->name('api.v1.items.barcode');    
     });
 
 });

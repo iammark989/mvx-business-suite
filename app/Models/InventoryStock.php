@@ -11,12 +11,14 @@ class InventoryStock extends Model
         'item_id',
         'warehouse_id',
         'quantity',
+        'reorder_level',
     ];
 
     protected function casts(): array
     {
         return [
             'quantity' => 'decimal:4',
+            'reorder_level' => 'decimal:4',
         ];
     }
 

@@ -31,7 +31,8 @@ class PurchaseOrderController extends Controller
                     'draft',
                     'ordered',
                     'partially_received',
-                    'received',
+                    'fully_received',
+                    'closed_incomplete',
                     'cancelled',
                 ]),
             ],
@@ -690,18 +691,19 @@ class PurchaseOrderController extends Controller
             ]);
     }
 
+    
     public function cancel(PurchaseOrder $purchaseOrder)
     {
-        Gate::authorize('purchase-orders.update');
+        Gate::authorize('purchase-orders.cancel-draft');
 
         DB::transaction(function () use ($purchaseOrder) {
             $po = PurchaseOrder::query()
                 ->lockForUpdate()
                 ->findOrFail($purchaseOrder->id);
 
-            if (! in_array($po->status, ['draft', 'ordered'], true)) {
+            if ($po->status !== 'draft') {
                 throw ValidationException::withMessages([
-                    'status' => 'Only draft or ordered purchase orders without receipts can be cancelled.',
+                    'status' => 'Only draft purchase orders can be cancelled.',
                 ]);
             }
 
@@ -714,9 +716,113 @@ class PurchaseOrderController extends Controller
             ->route('purchase-orders.show', $purchaseOrder->id)
             ->with('notification', [
                 'type' => 'success',
-                'message' => 'Purchase order cancelled successfully.',
+                'message' => 'Draft purchase order cancelled successfully.',
             ]);
     }
+
+
+    public function close(Request $request, PurchaseOrder $purchaseOrder)
+    {
+        Gate::authorize('purchase-orders.close');
+
+        $validated = $request->validate([
+            'closure_notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        DB::transaction(function () use ($purchaseOrder, $validated) {
+            $po = PurchaseOrder::query()
+                ->lockForUpdate()
+                ->findOrFail($purchaseOrder->id);
+
+            if (! in_array(
+                $po->status,
+                ['ordered', 'partially_received', 'fully_received'],
+                true
+            )) {
+                throw ValidationException::withMessages([
+                    'status' => 'This purchase order cannot be closed in its current status.',
+                ]);
+            }
+
+            // Lock receipt records before checking for outstanding verification.
+            $hasOpenReceipts = $po->goodsReceipts()
+                ->whereIn('status', ['draft', 'pending_verification'])
+                ->lockForUpdate()
+                ->exists();
+
+            if ($hasOpenReceipts) {
+                throw ValidationException::withMessages([
+                    'status' => 'All draft and pending goods receipts must be resolved before closing this purchase order.',
+                ]);
+            }
+
+            $items = $po->items()
+                ->lockForUpdate()
+                ->get();
+
+            if ($items->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'items' => 'A purchase order without items cannot be closed.',
+                ]);
+            }
+
+            $hasOutstandingQuantity = false;
+
+            foreach ($items as $item) {
+                $remainingQty = round(
+                    (float) $item->quantity - (float) $item->received_qty,
+                    4
+                );
+
+                if ($remainingQty < 0) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Received quantities cannot exceed ordered quantities.',
+                    ]);
+                }
+
+                if ($remainingQty > 0) {
+                    $hasOutstandingQuantity = true;
+                }
+            }
+
+            if ($hasOutstandingQuantity && empty(trim($validated['closure_notes'] ?? ''))) {
+                throw ValidationException::withMessages([
+                    'closure_notes' => 'A closure note is required when closing a purchase order with outstanding quantities.',
+                ]);
+            }
+
+            foreach ($items as $item) {
+                $remainingQty = round(
+                    (float) $item->quantity - (float) $item->received_qty,
+                    4
+                );
+
+                $item->update([
+                    'unserved_qty' => $remainingQty,
+                ]);
+            }
+
+            $po->update([
+                'status' => $hasOutstandingQuantity
+                    ? 'closed_incomplete'
+                    : 'fully_received',
+                'closed_at' => now(),
+                'closed_by' => Auth::id(),
+                'closure_notes' => $hasOutstandingQuantity
+                    ? trim($validated['closure_notes'])
+                    : null,
+            ]);
+        });
+
+        return redirect()
+            ->route('purchase-orders.show', $purchaseOrder->id)
+            ->with('notification', [
+                'type' => 'success',
+                'message' => 'Purchase order closed successfully.',
+            ]);
+    }
+
+
 
     public function searchItems(Request $request)
     {

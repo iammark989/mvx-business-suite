@@ -16,6 +16,8 @@ class GoodsReceipt extends Model
         'status',
         'notes',
         'created_by',
+        'submitted_by',
+        'submitted_at',
         'posted_by',
         'posted_at',
     ];
@@ -24,6 +26,7 @@ class GoodsReceipt extends Model
     {
         return [
             'receipt_date' => 'date',
+            'submitted_at' => 'datetime',
             'posted_at' => 'datetime',
         ];
     }
@@ -48,8 +51,18 @@ class GoodsReceipt extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function submitter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'submitted_by');
+    }
+
     public function poster(): BelongsTo
     {
         return $this->belongsTo(User::class, 'posted_by');
+    }
+
+    public function returnHistory(): HasMany
+    {
+        return $this->hasMany(GoodsReceiptReturn::class);
     }
 }

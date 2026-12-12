@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,6 +17,9 @@ class PurchaseOrder extends Model
         'status',
         'notes',
         'created_by',
+        'closed_at',
+        'closed_by',
+        'closure_notes',
     ];
 
     protected function casts(): array
@@ -25,6 +27,7 @@ class PurchaseOrder extends Model
         return [
             'order_date' => 'date',
             'expected_date' => 'date',
+            'closed_at' => 'datetime',
         ];
     }
 
@@ -43,8 +46,18 @@ class PurchaseOrder extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function closedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'closed_by');
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(PurchaseOrderItem::class);
+    }
+
+    public function goodsReceipts(): HasMany
+    {
+        return $this->hasMany(GoodsReceipt::class);
     }
 }

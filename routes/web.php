@@ -515,12 +515,7 @@ Route::middleware(['auth', 'verified'])
                         '/{purchaseOrder}/edit',
                         [PurchaseOrderController::class, 'edit']
                     )->name('purchase-orders.edit');   
-                    
-                Route::post(
-                        '{purchaseOrder}/submit',
-                        [PurchaseOrderController::class, 'submit']
-                    )->name('submit');
-                
+                                    
                 Route::post(
                         '{purchaseOrder}/cancel',
                         [PurchaseOrderController::class, 'cancel']

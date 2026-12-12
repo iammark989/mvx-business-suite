@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PurchaseOrderItem extends Model
 {
@@ -16,6 +17,7 @@ class PurchaseOrderItem extends Model
         'quantity',
         'unit_cost',
         'uom_conversion',
+        'unserved_qty',
     ];
 
     protected function casts(): array
@@ -25,6 +27,7 @@ class PurchaseOrderItem extends Model
             'unit_cost' => 'decimal:4',
             'uom_conversion' => 'decimal:4',
             'received_qty' => 'decimal:4',
+            'unserved_qty' => 'decimal:4',
         ];
     }
 

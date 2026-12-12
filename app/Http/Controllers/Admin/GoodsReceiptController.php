@@ -16,6 +16,7 @@ use Illuminate\Support\Str;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 use App\Services\InventoryService;
+use Illuminate\Validation\Rule;
 
 class GoodsReceiptController extends Controller
 {
@@ -25,7 +26,17 @@ class GoodsReceiptController extends Controller
 
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', 'string', 'in:draft,posted,cancelled'],
+            'status' => [
+                'nullable',
+                'string',
+                Rule::in([
+                    'draft',
+                    'pending_verification',
+                    'returned',
+                    'posted',
+                    'cancelled',
+                ]),
+            ],
         ]);
 
         $search = $validated['search'] ?? null;
@@ -282,7 +293,7 @@ class GoodsReceiptController extends Controller
 
     public function cancel(GoodsReceipt $goodsReceipt)
     {
-        Gate::authorize('goods-receipts.finalize');
+        Gate::authorize('goods-receipts.cancel');
 
         DB::transaction(function () use ($goodsReceipt) {
             $receipt = GoodsReceipt::query()
@@ -359,7 +370,7 @@ class GoodsReceiptController extends Controller
 
     public function post(GoodsReceipt $goodsReceipt)
     {
-        Gate::authorize('goods-receipts.finalize');
+        Gate::authorize('goods-receipts.post');
 
         DB::transaction(function () use ($goodsReceipt) {
             $goodsReceipt = GoodsReceipt::query()

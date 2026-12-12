@@ -483,7 +483,8 @@ Route::middleware(['auth', 'verified'])
         Route::get('/suppliers/import', [SupplierController::class, 'importPage'])
             ->middleware('can:suppliers.import')
             ->name('suppliers.import-page');    
-                
+        
+            // Purchase Orders Management
         Route::prefix('purchase-orders')
             ->name('purchase-orders.')
             ->group(function () {
@@ -499,9 +500,13 @@ Route::middleware(['auth', 'verified'])
                     ->middleware('can:purchase-orders.create')
                     ->name('store');
 
-                Route::get('/{purchaseOrder}', [PurchaseOrderController::class, 'show'])
-                    ->middleware('can:purchase-orders.view')
-                    ->name('show');
+                Route::get('/items/search', [PurchaseOrderController::class, 'searchItems'])
+                    ->middleware('can:purchase-orders.create')
+                    ->name('items.search');
+
+                Route::get('/{purchaseOrder}/edit', [PurchaseOrderController::class, 'edit'])
+                    ->middleware('can:purchase-orders.update')
+                    ->name('edit');
 
                 Route::put('/{purchaseOrder}', [PurchaseOrderController::class, 'update'])
                     ->middleware('can:purchase-orders.update')
@@ -510,61 +515,55 @@ Route::middleware(['auth', 'verified'])
                 Route::post('/{purchaseOrder}/submit', [PurchaseOrderController::class, 'submit'])
                     ->middleware('can:purchase-orders.submit')
                     ->name('submit');
-                    
-                Route::get(
-                        '/{purchaseOrder}/edit',
-                        [PurchaseOrderController::class, 'edit']
-                    )->name('purchase-orders.edit');   
-                                    
-                Route::post(
-                        '{purchaseOrder}/cancel',
-                        [PurchaseOrderController::class, 'cancel']
-                    )->name('cancel');
-                    
-                Route::get(
-                    '/items/search',
-                    [PurchaseOrderController::class, 'searchItems']
-                )->name('purchase-orders.items.search');        
+
+                Route::post('/{purchaseOrder}/cancel', [PurchaseOrderController::class, 'cancel'])
+                    ->middleware('can:purchase-orders.cancel-draft')
+                    ->name('cancel');
+
+                Route::post('/{purchaseOrder}/close', [PurchaseOrderController::class, 'close'])
+                    ->middleware('can:purchase-orders.close')
+                    ->name('close');
+
+                Route::get('/{purchaseOrder}', [PurchaseOrderController::class, 'show'])
+                    ->middleware('can:purchase-orders.view')
+                    ->name('show');
             });    
 
-            Route::prefix('goods-receipts')
+            // Goods Receipts Management
+        Route::prefix('goods-receipts')
             ->name('goods-receipts.')
             ->group(function () {
                 Route::get('/', [GoodsReceiptController::class, 'index'])
+                    ->middleware('can:goods-receipts.view')
                     ->name('index');
 
                 Route::get('/create', [GoodsReceiptController::class, 'create'])
+                    ->middleware('can:goods-receipts.create')
                     ->name('create');
 
                 Route::post('/', [GoodsReceiptController::class, 'store'])
+                    ->middleware('can:goods-receipts.create')
                     ->name('store');
 
+                Route::get('/purchase-orders/search', [GoodsReceiptController::class, 'searchPurchaseOrders'])
+                    ->middleware('can:goods-receipts.create')
+                    ->name('purchase-orders.search');
+
                 Route::get('/purchase-orders/{purchaseOrder}/items', [GoodsReceiptController::class, 'purchaseOrderItems'])
+                    ->middleware('can:goods-receipts.create')
                     ->name('purchase-order-items');
 
                 Route::get('/{goodsReceipt}', [GoodsReceiptController::class, 'show'])
+                    ->middleware('can:goods-receipts.view')
                     ->name('show');
 
-                Route::get('/purchase-orders/search', [
-                    GoodsReceiptController::class,
-                    'searchPurchaseOrders',
-                ])->name('purchase-orders.search');
+                Route::post('/{goodsReceipt}/cancel', [GoodsReceiptController::class, 'cancel'])
+                    ->middleware('can:goods-receipts.cancel')
+                    ->name('cancel');
 
-                Route::get('/purchase-orders/{purchaseOrder}/items', [
-                    GoodsReceiptController::class,
-                    'purchaseOrderItems',
-                ])->name('purchase-order-items');
-                
-                Route::post('/{goodsReceipt}/post', [
-                    GoodsReceiptController::class,
-                    'post',
-                ])
-                    ->name('goods-receipts.post');
-
-                Route::post('/{goodsReceipt}/cancel', [
-                    GoodsReceiptController::class,
-                    'cancel',
-                ])->name('cancel');    
+                Route::post('/{goodsReceipt}/post', [GoodsReceiptController::class, 'post'])
+                    ->middleware('can:goods-receipts.post')
+                    ->name('post');
             });
 
              Route::prefix('customers')

@@ -100,6 +100,8 @@ class PermissionSeeder extends Seeder
             'purchase-orders.create',
             'purchase-orders.update',
             'purchase-orders.submit',
+            'purchase-orders.cancel-draft',
+            'purchase-orders.close',
 
             // Price
             'price-types.view',
@@ -110,7 +112,12 @@ class PermissionSeeder extends Seeder
             // Goods Receipts
             'goods-receipts.view',
             'goods-receipts.create',
-            'goods-receipts.finalize',
+            'goods-receipts.update',
+            'goods-receipts.submit',
+            'goods-receipts.verify',
+            'goods-receipts.return',
+            'goods-receipts.post',
+            'goods-receipts.cancel',
 
             // Inventory
             'inventory.view',
@@ -246,10 +253,17 @@ class PermissionSeeder extends Seeder
                 'purchase-orders.create',
                 'purchase-orders.update',
                 'purchase-orders.submit',
+                'purchase-orders.cancel-draft',
+                'purchase-orders.close',
 
                 'goods-receipts.view',
                 'goods-receipts.create',
-                'goods-receipts.finalize',
+                'goods-receipts.update',
+                'goods-receipts.submit',
+                'goods-receipts.verify',
+                'goods-receipts.return',
+                'goods-receipts.post',
+                'goods-receipts.cancel',
 
                 // Inventory
                 'inventory.view',
@@ -342,10 +356,17 @@ class PermissionSeeder extends Seeder
                 'purchase-orders.create',
                 'purchase-orders.update',
                 'purchase-orders.submit',
+                'purchase-orders.cancel-draft',
+                'purchase-orders.close',
 
                 'goods-receipts.view',
                 'goods-receipts.create',
-                'goods-receipts.finalize',
+                'goods-receipts.update',
+                'goods-receipts.submit',
+                'goods-receipts.verify',
+                'goods-receipts.return',
+                'goods-receipts.post',
+                'goods-receipts.cancel',
 
                 // Inventory
                 'inventory.view',
@@ -403,8 +424,17 @@ class PermissionSeeder extends Seeder
                 'tax-configurations.manage-status',
 
                 'purchase-orders.view',
+                'purchase-orders.cancel-draft',
+                'purchase-orders.close',
+
                 'goods-receipts.view',
+                'goods-receipts.verify',
+                'goods-receipts.return',
+                'goods-receipts.post',
+                'goods-receipts.cancel',
+
                 'inventory.view',
+
                 'opening-inventories.view',
                 // Physical Inventory Counts
                 'physical-inventory-counts.view',
@@ -469,7 +499,9 @@ class PermissionSeeder extends Seeder
 
                 'goods-receipts.view',
                 'goods-receipts.create',
-                'goods-receipts.finalize',
+                'goods-receipts.update',
+                'goods-receipts.submit',
+                'goods-receipts.cancel',
 
                 'inventory.view',
                 'inventory.adjust',

@@ -1,7 +1,8 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../wayfinder'
+import reorderLevel from './reorder-level'
 /**
 * @see \App\Http\Controllers\Admin\InventoryStockController::index
- * @see app/Http/Controllers/Admin/InventoryStockController.php:16
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:17
  * @route '/admin/inventory/stocks'
  */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +17,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\InventoryStockController::index
- * @see app/Http/Controllers/Admin/InventoryStockController.php:16
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:17
  * @route '/admin/inventory/stocks'
  */
 index.url = (options?: RouteQueryOptions) => {
@@ -25,7 +26,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Admin\InventoryStockController::index
- * @see app/Http/Controllers/Admin/InventoryStockController.php:16
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:17
  * @route '/admin/inventory/stocks'
  */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -34,7 +35,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\Admin\InventoryStockController::index
- * @see app/Http/Controllers/Admin/InventoryStockController.php:16
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:17
  * @route '/admin/inventory/stocks'
  */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -44,7 +45,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\Admin\InventoryStockController::index
- * @see app/Http/Controllers/Admin/InventoryStockController.php:16
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:17
  * @route '/admin/inventory/stocks'
  */
     const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -54,7 +55,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\Admin\InventoryStockController::index
- * @see app/Http/Controllers/Admin/InventoryStockController.php:16
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:17
  * @route '/admin/inventory/stocks'
  */
         indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -63,7 +64,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\Admin\InventoryStockController::index
- * @see app/Http/Controllers/Admin/InventoryStockController.php:16
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:17
  * @route '/admin/inventory/stocks'
  */
         indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -79,7 +80,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     index.form = indexForm
 /**
 * @see \App\Http\Controllers\Admin\InventoryStockController::show
- * @see app/Http/Controllers/Admin/InventoryStockController.php:95
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:97
  * @route '/admin/inventory/stocks/{item}/{warehouse}'
  */
 export const show = (args: { item: number | { id: number }, warehouse: number | { id: number } } | [item: number | { id: number }, warehouse: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -94,7 +95,7 @@ show.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\InventoryStockController::show
- * @see app/Http/Controllers/Admin/InventoryStockController.php:95
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:97
  * @route '/admin/inventory/stocks/{item}/{warehouse}'
  */
 show.url = (args: { item: number | { id: number }, warehouse: number | { id: number } } | [item: number | { id: number }, warehouse: number | { id: number } ], options?: RouteQueryOptions) => {
@@ -124,7 +125,7 @@ show.url = (args: { item: number | { id: number }, warehouse: number | { id: num
 
 /**
 * @see \App\Http\Controllers\Admin\InventoryStockController::show
- * @see app/Http/Controllers/Admin/InventoryStockController.php:95
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:97
  * @route '/admin/inventory/stocks/{item}/{warehouse}'
  */
 show.get = (args: { item: number | { id: number }, warehouse: number | { id: number } } | [item: number | { id: number }, warehouse: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -133,7 +134,7 @@ show.get = (args: { item: number | { id: number }, warehouse: number | { id: num
 })
 /**
 * @see \App\Http\Controllers\Admin\InventoryStockController::show
- * @see app/Http/Controllers/Admin/InventoryStockController.php:95
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:97
  * @route '/admin/inventory/stocks/{item}/{warehouse}'
  */
 show.head = (args: { item: number | { id: number }, warehouse: number | { id: number } } | [item: number | { id: number }, warehouse: number | { id: number } ], options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -143,7 +144,7 @@ show.head = (args: { item: number | { id: number }, warehouse: number | { id: nu
 
     /**
 * @see \App\Http\Controllers\Admin\InventoryStockController::show
- * @see app/Http/Controllers/Admin/InventoryStockController.php:95
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:97
  * @route '/admin/inventory/stocks/{item}/{warehouse}'
  */
     const showForm = (args: { item: number | { id: number }, warehouse: number | { id: number } } | [item: number | { id: number }, warehouse: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -153,7 +154,7 @@ show.head = (args: { item: number | { id: number }, warehouse: number | { id: nu
 
             /**
 * @see \App\Http\Controllers\Admin\InventoryStockController::show
- * @see app/Http/Controllers/Admin/InventoryStockController.php:95
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:97
  * @route '/admin/inventory/stocks/{item}/{warehouse}'
  */
         showForm.get = (args: { item: number | { id: number }, warehouse: number | { id: number } } | [item: number | { id: number }, warehouse: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -162,7 +163,7 @@ show.head = (args: { item: number | { id: number }, warehouse: number | { id: nu
         })
             /**
 * @see \App\Http\Controllers\Admin\InventoryStockController::show
- * @see app/Http/Controllers/Admin/InventoryStockController.php:95
+ * @see app/Http/Controllers/Admin/InventoryStockController.php:97
  * @route '/admin/inventory/stocks/{item}/{warehouse}'
  */
         showForm.head = (args: { item: number | { id: number }, warehouse: number | { id: number } } | [item: number | { id: number }, warehouse: number | { id: number } ], options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -179,6 +180,7 @@ show.head = (args: { item: number | { id: number }, warehouse: number | { id: nu
 const stocks = {
     index: Object.assign(index, index),
 show: Object.assign(show, show),
+reorderLevel: Object.assign(reorderLevel, reorderLevel),
 }
 
 export default stocks

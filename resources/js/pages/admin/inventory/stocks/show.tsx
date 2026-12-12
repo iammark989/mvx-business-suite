@@ -1,4 +1,5 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { useEffect } from 'react';
 
 type Item = {
     id: number;
@@ -56,12 +57,16 @@ type PageProps = {
         last_page: number;
         total: number;
     };
+    reorderLevel: string;
+    canUpdateReorderLevel: boolean;
 };
 
 export default function Show({
     item,
     warehouse,
     stockQuantity,
+    reorderLevel,
+    canUpdateReorderLevel,
     transactions,
 }: PageProps) {
     function formatQuantity(quantity: string) {
@@ -73,6 +78,26 @@ export default function Show({
 
     function formatDate(date: string) {
         return new Date(date).toLocaleString();
+    }
+
+    const { data, setData, patch, processing, errors, recentlySuccessful } =
+        useForm({
+            reorder_level: reorderLevel,
+        });
+
+    useEffect(() => {
+        setData('reorder_level', reorderLevel);
+    }, [reorderLevel, setData]);
+
+    function submitReorderLevel(event: React.FormEvent) {
+        event.preventDefault();
+
+        patch(
+            `/admin/inventory/stocks/${item.id}/${warehouse.id}/reorder-level`,
+            {
+                preserveScroll: true,
+            },
+        );
     }
 
     return (
@@ -187,6 +212,60 @@ export default function Show({
                                 <p className="text-sm text-muted-foreground">
                                     {item.selling_uom?.code ?? ''}
                                 </p>
+                            </div>
+
+                            <div className="border-t pt-4">
+                                <p className="text-xs text-muted-foreground">
+                                    Reorder Level
+                                </p>
+
+                                {canUpdateReorderLevel ? (
+                                    <form onSubmit={submitReorderLevel} className="mt-2 space-y-2">
+                                        <div className="flex items-center gap-2">
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                step="0.0001"
+                                                value={data.reorder_level}
+                                                onChange={(event) =>
+                                                    setData('reorder_level', event.target.value)
+                                                }
+                                                className="h-9 w-full max-w-48 rounded-md border bg-background px-3 text-sm outline-none focus:border-primary"
+                                            />
+
+                                            <span className="text-sm text-muted-foreground">
+                                                {item.selling_uom?.code ?? ''}
+                                            </span>
+
+                                            <button
+                                                type="submit"
+                                                disabled={processing}
+                                                className="h-9 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+                                            >
+                                                {processing ? 'Saving...' : 'Save'}
+                                            </button>
+                                        </div>
+
+                                        {errors.reorder_level && (
+                                            <p className="text-sm text-destructive">
+                                                {errors.reorder_level}
+                                            </p>
+                                        )}
+
+                                        {recentlySuccessful && (
+                                            <p className="text-sm text-green-600">
+                                                Reorder level saved successfully.
+                                            </p>
+                                        )}
+                                    </form>
+                                ) : (
+                                    <p className="mt-1 font-semibold">
+                                        {formatQuantity(reorderLevel)}{' '}
+                                        <span className="text-sm font-normal text-muted-foreground">
+                                            {item.selling_uom?.code ?? ''}
+                                        </span>
+                                    </p>
+                                )}
                             </div>
                         </div>
                     </div>

@@ -298,7 +298,14 @@ Route::middleware(['auth', 'verified'])
             
             Route::get('/inventory/stocks/{item}/{warehouse}', [InventoryStockController::class,'show',])
                 ->middleware('can:inventory.view')
-                ->name('inventory.stocks.show');    
+                ->name('inventory.stocks.show');   
+                
+            Route::patch(
+                '/inventory/stocks/{item}/{warehouse}/reorder-level',
+                [InventoryStockController::class, 'updateReorderLevel']
+            )
+                ->middleware('can:inventory.reorder-level.update')
+                ->name('inventory.stocks.reorder-level.update');    
             
             // Opening Inventory Management
             Route::get('/inventory/opening-inventories', [

@@ -13,6 +13,7 @@ type Stock = {
     selling_uom_code: string;
     selling_uom_name: string;
     stock_quantity: string;
+    reorder_level: string;
 };
 
 type Warehouse = {
@@ -89,7 +90,7 @@ export default function Index({
                     </h1>
 
                     <p className="mt-1 text-sm text-muted-foreground">
-                        View available inventory quantities across your
+                        View physical on-hand inventory and reorder levels across your
                         warehouses.
                     </p>
                 </div>
@@ -163,7 +164,15 @@ export default function Index({
                                     </th>
 
                                     <th className="px-4 py-3 text-right font-medium">
-                                        Available Stock
+                                        On-hand Stock
+                                    </th>
+
+                                    <th className="px-4 py-3 text-right font-medium">
+                                        Reorder Level
+                                    </th>
+
+                                    <th className="px-4 py-3 text-center font-medium">
+                                        Status
                                     </th>
 
                                     <th className="px-4 py-3 text-center font-medium">
@@ -177,6 +186,18 @@ export default function Index({
                                     const quantity = Number(
                                         stock.stock_quantity,
                                     );
+
+                                    const reorderLevel = Number(stock.reorder_level);
+
+                                    const stockStatus =
+                                        quantity <= 0
+                                            ? 'Out of Stock'
+                                            : reorderLevel > 0 && quantity <= reorderLevel
+                                            ? 'Low Stock'
+                                            : reorderLevel <= 0
+                                                ? 'Not Configured'
+                                                : 'Normal'; 
+   
 
                                     return (
                                         <tr
@@ -231,6 +252,32 @@ export default function Index({
                                                 </span>
                                             </td>
 
+                                            <td className="whitespace-nowrap px-4 py-3 text-right">
+                                                <span className="font-medium">
+                                                    {formatQuantity(stock.reorder_level)}
+                                                </span>
+
+                                                <span className="ml-1 text-xs text-muted-foreground">
+                                                    {stock.selling_uom_code}
+                                                </span>
+                                            </td>
+
+                                            <td className="whitespace-nowrap px-4 py-3 text-center">
+                                                <span
+                                                    className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+                                                        stockStatus === 'Out of Stock'
+                                                            ? 'bg-red-100 text-red-700'
+                                                            : stockStatus === 'Low Stock'
+                                                            ? 'bg-amber-100 text-amber-700'
+                                                            : stockStatus === 'Not Configured'
+                                                                ? 'bg-muted text-muted-foreground'
+                                                                : 'bg-green-100 text-green-700'
+                                                    }`}
+                                                >
+                                                    {stockStatus}
+                                                </span>
+                                            </td>
+
                                             <td className="whitespace-nowrap px-4 py-3 text-center">
                                                 <Link
                                                     href={`/admin/inventory/stocks/${stock.item_id}/${stock.warehouse_id}`}
@@ -246,7 +293,7 @@ export default function Index({
                                 {stocks.data.length === 0 && (
                                     <tr>
                                         <td
-                                            colSpan={6}
+                                            colSpan={8}
                                             className="px-4 py-10 text-center text-muted-foreground"
                                         >
                                             No inventory stock records found.

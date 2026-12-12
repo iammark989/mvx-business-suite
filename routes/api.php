@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CustomerController;
+use App\Http\Controllers\Api\V1\InventoryController;
 use App\Http\Controllers\Api\V1\ItemController;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Http\Request;
@@ -43,7 +44,10 @@ Route::prefix('v1')->group(function () {
             ->name('api.v1.items.show');
             
         Route::get('/items/barcode/{barcode}', [ItemController::class, 'showByBarcode'])
-            ->name('api.v1.items.barcode');    
+            ->name('api.v1.items.barcode');
+            
+        Route::get('/inventory/search', [InventoryController::class, 'search'])
+            ->name('api.v1.inventory.search');    
     });
 
 });

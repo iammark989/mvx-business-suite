@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use App\Models\InventoryTransaction;
 use App\Models\Item;
+use App\Models\InventoryStock;
 
 class InventoryStockController extends Controller
 {
@@ -71,6 +72,7 @@ class InventoryStockController extends Controller
                 'selling_uoms.name as selling_uom_name',
             ])
             ->selectRaw('COALESCE(inventory_stocks.quantity, 0) as stock_quantity')
+            ->selectRaw('COALESCE(inventory_stocks.reorder_level, 0) as reorder_level')
             ->orderBy('items.item_number')
             ->orderBy('warehouses.name')
             ->paginate(10)
@@ -101,10 +103,13 @@ class InventoryStockController extends Controller
             'sellingUom:id,code,name',
         ]);
 
-        $stockQuantity = DB::table('inventory_stocks')
+        $stock = InventoryStock::query()
             ->where('item_id', $item->id)
             ->where('warehouse_id', $warehouse->id)
-            ->value('quantity') ?? '0.0000';
+            ->first();
+
+        $stockQuantity = $stock?->quantity ?? '0.0000';
+        $reorderLevel = $stock?->reorder_level ?? '0.0000';
 
         $transactions = InventoryTransaction::query()
             ->with('creator:id,name')
@@ -120,7 +125,38 @@ class InventoryStockController extends Controller
             'warehouse' => $warehouse,
             'stockQuantity' => $stockQuantity,
             'transactions' => $transactions,
+            'reorderLevel' => $reorderLevel,
+            'canUpdateReorderLevel' => auth()->user()->can('inventory.reorder-level.update'),
         ]);
+    }
+
+    public function updateReorderLevel(Request $request, Item $item, Warehouse $warehouse)
+    {
+        Gate::authorize('inventory.reorder-level.update');
+
+        $validated = $request->validate([
+            'reorder_level' => [
+                'required',
+                'numeric',
+                'decimal:0,4',
+                'min:0',
+                'max:99999999999.9999',
+            ],
+        ]);
+
+        $stock = InventoryStock::firstOrNew([
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+        ]);
+
+        if (!$stock->exists) {
+            $stock->quantity = 0;
+        }
+
+        $stock->reorder_level = $validated['reorder_level'];
+        $stock->save();
+
+        return back()->with('success', 'Reorder level updated successfully.');
     }
 
 }

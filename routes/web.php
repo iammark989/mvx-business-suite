@@ -530,41 +530,58 @@ Route::middleware(['auth', 'verified'])
             });    
 
             // Goods Receipts Management
-        Route::prefix('goods-receipts')
-            ->name('goods-receipts.')
-            ->group(function () {
-                Route::get('/', [GoodsReceiptController::class, 'index'])
-                    ->middleware('can:goods-receipts.view')
-                    ->name('index');
+            Route::prefix('goods-receipts')
+                ->name('goods-receipts.')
+                ->group(function () {
+                    Route::get('/', [GoodsReceiptController::class, 'index'])
+                        ->middleware('can:goods-receipts.view')
+                        ->name('index');
 
-                Route::get('/create', [GoodsReceiptController::class, 'create'])
-                    ->middleware('can:goods-receipts.create')
-                    ->name('create');
+                    Route::get('/create', [GoodsReceiptController::class, 'create'])
+                        ->middleware('can:goods-receipts.create')
+                        ->name('create');
 
-                Route::post('/', [GoodsReceiptController::class, 'store'])
-                    ->middleware('can:goods-receipts.create')
-                    ->name('store');
+                    Route::post('/', [GoodsReceiptController::class, 'store'])
+                        ->middleware('can:goods-receipts.create')
+                        ->name('store');
 
-                Route::get('/purchase-orders/search', [GoodsReceiptController::class, 'searchPurchaseOrders'])
-                    ->middleware('can:goods-receipts.create')
-                    ->name('purchase-orders.search');
+                    Route::get('/purchase-orders/search', [GoodsReceiptController::class, 'searchPurchaseOrders'])
+                        ->middleware('can:goods-receipts.create')
+                        ->name('purchase-orders.search');
 
-                Route::get('/purchase-orders/{purchaseOrder}/items', [GoodsReceiptController::class, 'purchaseOrderItems'])
-                    ->middleware('can:goods-receipts.create')
-                    ->name('purchase-order-items');
+                    Route::get('/purchase-orders/{purchaseOrder}/items', [GoodsReceiptController::class, 'purchaseOrderItems'])
+                        ->middleware('can:goods-receipts.create')
+                        ->name('purchase-order-items');
 
-                Route::get('/{goodsReceipt}', [GoodsReceiptController::class, 'show'])
-                    ->middleware('can:goods-receipts.view')
-                    ->name('show');
+                    // Update draft or returned Goods Receipt.
+                    Route::put('/{goodsReceipt}', [GoodsReceiptController::class, 'update'])
+                        ->middleware('can:goods-receipts.update')
+                        ->name('update');
 
-                Route::post('/{goodsReceipt}/cancel', [GoodsReceiptController::class, 'cancel'])
-                    ->middleware('can:goods-receipts.cancel')
-                    ->name('cancel');
+                    // Submit Goods Receipt for Accounting verification.
+                    Route::post('/{goodsReceipt}/submit', [GoodsReceiptController::class, 'submit'])
+                        ->middleware('can:goods-receipts.submit')
+                        ->name('submit');
 
-                Route::post('/{goodsReceipt}/post', [GoodsReceiptController::class, 'post'])
-                    ->middleware('can:goods-receipts.post')
-                    ->name('post');
-            });
+                    // Accounting returns Goods Receipt for correction.
+                    Route::post('/{goodsReceipt}/return', [GoodsReceiptController::class, 'returnForCorrection'])
+                        ->middleware('can:goods-receipts.return')
+                        ->name('return');
+
+                    Route::post('/{goodsReceipt}/cancel', [GoodsReceiptController::class, 'cancel'])
+                        ->middleware('can:goods-receipts.cancel')
+                        ->name('cancel');
+
+                    // Accounting verifies and posts inventory.
+                    Route::post('/{goodsReceipt}/post', [GoodsReceiptController::class, 'post'])
+                        ->middleware('can:goods-receipts.post')
+                        ->name('post');
+
+                    Route::get('/{goodsReceipt}', [GoodsReceiptController::class, 'show'])
+                        ->middleware('can:goods-receipts.view')
+                        ->name('show');
+                });
+
 
              Route::prefix('customers')
             ->name('customers.')

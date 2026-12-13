@@ -13,12 +13,30 @@ type GoodsReceiptItem = {
     unit_cost: string | number;
 };
 
+type UserReference = {
+    id: number;
+    name: string;
+};
+
+type ReturnHistory = {
+    id: number;
+    return_reason: string;
+    returned_at: string;
+    returner: UserReference;
+};
+
 type GoodsReceipt = {
     id: number;
     gr_number: string;
     receipt_date: string;
     status: string;
     notes: string | null;
+
+    submitted_by: number | null;
+    submitted_at: string | null;
+    posted_by: number | null;
+    posted_at: string | null;
+
     purchase_order: {
         id: number;
         po_number: string;
@@ -26,17 +44,17 @@ type GoodsReceipt = {
             name: string;
         };
     };
+
     warehouse: {
         code: string;
         name: string;
     };
-    creator: {
-        name: string;
-    };
-    poster: {
-        name: string;
-    } | null;
-    posted_at: string | null;
+
+    creator: UserReference | null;
+    submitter: UserReference | null;
+    poster: UserReference | null;
+
+    return_history: ReturnHistory[];
     items: GoodsReceiptItem[];
 };
 

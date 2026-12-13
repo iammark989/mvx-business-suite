@@ -54,12 +54,16 @@ type PageProps = {
 function StatusBadge({ status }: { status: string }) {
     const styles: Record<string, string> = {
         draft: 'bg-gray-100 text-gray-700',
+        pending_verification: 'bg-amber-100 text-amber-700',
+        returned: 'bg-red-100 text-red-700',
         posted: 'bg-green-100 text-green-700',
-        cancelled: 'bg-red-100 text-red-700',
+        cancelled: 'bg-gray-100 text-gray-500',
     };
 
     const labels: Record<string, string> = {
         draft: 'Draft',
+        pending_verification: 'Pending Verification',
+        returned: 'Returned',
         posted: 'Posted',
         cancelled: 'Cancelled',
     };
@@ -179,6 +183,10 @@ export default function Index() {
                                 >
                                     <option value="">All statuses</option>
                                     <option value="draft">Draft</option>
+                                    <option value="pending_verification">
+                                        Pending Verification
+                                    </option>
+                                    <option value="returned">Returned</option>
                                     <option value="posted">Posted</option>
                                     <option value="cancelled">Cancelled</option>
                                 </select>

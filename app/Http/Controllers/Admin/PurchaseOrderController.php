@@ -323,6 +323,7 @@ class PurchaseOrderController extends Controller
             'supplier:id,name',
             'warehouse:id,name',
             'creator:id,name',
+            'closedBy:id,name',
             'items.uom:id,code,name',
         ]);
 
@@ -343,6 +344,8 @@ class PurchaseOrderController extends Controller
                     ]
                     : null,
                 'quantity' => $line->quantity,
+                'received_qty' => $line->received_qty ?? '0',
+                'unserved_qty' => $line->unserved_qty ?? '0',
                 'uom_conversion' => $line->uom_conversion,
                 'unit_cost' => $line->unit_cost,
                 'line_total' => round($quantity * $unitCost, 4),
@@ -364,6 +367,9 @@ class PurchaseOrderController extends Controller
                 'notes' => $purchaseOrder->notes,
                 'created_at' => $purchaseOrder->created_at?->format('Y-m-d H:i'),
                 'items' => $items,
+                'closed_at' => $purchaseOrder->closed_at?->format('Y-m-d H:i'),
+                'closed_by' => $purchaseOrder->closedBy,
+                'closure_notes' => $purchaseOrder->closure_notes,
                 'total_amount' => round($totalAmount, 4),
             ],
             'canEdit' => $purchaseOrder->status === 'draft'
@@ -733,6 +739,12 @@ class PurchaseOrderController extends Controller
             $po = PurchaseOrder::query()
                 ->lockForUpdate()
                 ->findOrFail($purchaseOrder->id);
+
+            if ($po->closed_at !== null) {
+                throw ValidationException::withMessages([
+                    'status' => 'This purchase order has already been closed.',
+                ]);
+            }    
 
             if (! in_array(
                 $po->status,

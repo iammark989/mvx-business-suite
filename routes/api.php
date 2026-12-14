@@ -47,7 +47,8 @@ Route::prefix('v1')->group(function () {
             ->name('api.v1.items.barcode');
             
         Route::get('/inventory/search', [InventoryController::class, 'search'])
-            ->name('api.v1.inventory.search');    
+            ->name('api.v1.inventory.search');   
+             
     });
 
 });

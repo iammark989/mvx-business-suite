@@ -1,4 +1,10 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
+
+type PageProps = {
+    auth: {
+        permissions: string[];
+    };
+};
 
 type GoodsReceiptItem = {
     id: number;
@@ -63,6 +69,12 @@ type Props = {
 };
 
 export default function Show({ goodsReceipt }: Props) {
+
+    const { auth } = usePage<PageProps>().props;
+
+    const can = (permission: string) =>
+        auth.permissions.includes(permission);
+
     const total = goodsReceipt.items.reduce(
         (sum, item) =>
             sum + Number(item.quantity_received) * Number(item.unit_cost),
@@ -71,21 +83,49 @@ export default function Show({ goodsReceipt }: Props) {
 
     const statusLabel = goodsReceipt.status.replaceAll('_', ' ');
 
-    const { post, processing } = useForm({});
+    const { data, setData, post, processing, transform, reset } = useForm({
+        return_reason: '',
+    });
+
+    const handleSubmit = () => {
+        const confirmed = window.confirm(
+            `Submit Goods Receipt ${goodsReceipt.gr_number} for Accounting verification?`,
+        );
+
+        if (!confirmed) return;
+
+        post(`/admin/goods-receipts/${goodsReceipt.id}/submit`);
+    };
 
     const handlePost = () => {
         const confirmed = window.confirm(
-            `Are you sure you want to post Goods Receipt ${goodsReceipt.gr_number}?\n\n` +
-                'This will update inventory and the received quantities of the Purchase Order. This action cannot be undone.',
+            `Verify and post Goods Receipt ${goodsReceipt.gr_number}?\n\n` +
+                'This will update inventory and the Purchase Order received quantities. This action cannot be undone.',
         );
 
-        if (!confirmed) {
-            return;
-        }
+        if (!confirmed) return;
 
-        post(
-            `/admin/goods-receipts/${goodsReceipt.id}/post`,
+        post(`/admin/goods-receipts/${goodsReceipt.id}/post`);
+    };
+
+    const handleReturn = () => {
+        const reason = window.prompt(
+            `Enter the reason for returning Goods Receipt ${goodsReceipt.gr_number} for correction:`,
         );
+
+        if (!reason || !reason.trim()) return;
+
+        const trimmedReason = reason.trim();
+
+        transform(() => ({
+            return_reason: trimmedReason,
+        }));
+
+        post(`/admin/goods-receipts/${goodsReceipt.id}/return`, {
+            onSuccess: () => {
+                reset();
+            },
+        });
     };
 
     const handleCancel = () => {
@@ -118,6 +158,16 @@ export default function Show({ goodsReceipt }: Props) {
                 </div>
 
                 <div className="flex gap-2">
+
+                    {['draft', 'returned'].includes(goodsReceipt.status) &&
+                    can('goods-receipts.update') && (
+                        <Link
+                            href={`/admin/goods-receipts/${goodsReceipt.id}/edit`}
+                            className="inline-flex h-10 items-center justify-center rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+                        >
+                            Edit Goods Receipt
+                        </Link>
+                    )}
                     <Link
                         href="/admin/goods-receipts"
                         className="rounded-md border px-4 py-2 text-sm"
@@ -127,23 +177,66 @@ export default function Show({ goodsReceipt }: Props) {
 
                     {goodsReceipt.status === 'draft' && (
                         <>
-                            <button
-                                type="button"
-                                onClick={handleCancel}
-                                disabled={processing}
-                                className="cursor-pointer rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                                {processing ? 'Processing...' : 'Cancel Goods Receipt'}
-                            </button>
+                            {can('goods-receipts.submit') && (
+                                <button
+                                    type="button"
+                                    onClick={handleSubmit}
+                                    disabled={processing}
+                                    className="cursor-pointer rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    {processing ? 'Processing...' : 'Submit for Verification'}
+                                </button>
+                            )}
 
-                            <button
-                                type="button"
-                                onClick={handlePost}
-                                disabled={processing}
-                                className="cursor-pointer rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                                {processing ? 'Processing...' : 'Post Goods Receipt'}
-                            </button>
+                            {can('goods-receipts.cancel') && (
+                                <button
+                                    type="button"
+                                    onClick={handleCancel}
+                                    disabled={processing}
+                                    className="cursor-pointer rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    {processing ? 'Processing...' : 'Cancel Goods Receipt'}
+                                </button>
+                            )}
+                        </>
+                    )}
+
+                    {goodsReceipt.status === 'returned' &&
+                    can('goods-receipts.submit') && (
+                        <button
+                            type="button"
+                            onClick={handleSubmit}
+                            disabled={processing}
+                            className="cursor-pointer rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            {processing ? 'Processing...' : 'Resubmit for Verification'}
+                        </button>
+                    )}
+
+                    {goodsReceipt.status === 'pending_verification' && (
+                        <>
+                            {can('goods-receipts.return') && (
+                                <button
+                                    type="button"
+                                    onClick={handleReturn}
+                                    disabled={processing}
+                                    className="cursor-pointer rounded-md border border-orange-300 px-4 py-2 text-sm font-medium text-orange-700 hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    Return for Correction
+                                </button>
+                            )}
+
+                            {can('goods-receipts.verify') &&
+                                can('goods-receipts.post') && (
+                                    <button
+                                        type="button"
+                                        onClick={handlePost}
+                                        disabled={processing}
+                                        className="cursor-pointer rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        {processing ? 'Processing...' : 'Verify & Post'}
+                                    </button>
+                                )}
                         </>
                     )}
                 </div>
@@ -191,8 +284,26 @@ export default function Show({ goodsReceipt }: Props) {
 
                     <div>
                         <p className="text-sm text-gray-500">Created By</p>
-                        <p className="font-medium">{goodsReceipt.creator.name}</p>
+                        <p className="font-medium">{goodsReceipt.creator?.name ?? '—'}</p>
                     </div>
+
+                    {goodsReceipt.submitted_at && (
+                    <>
+                        <div>
+                            <p className="text-sm text-gray-500">Submitted By</p>
+                            <p className="font-medium">
+                                {goodsReceipt.submitter?.name ?? '—'}
+                            </p>
+                        </div>
+
+                        <div>
+                            <p className="text-sm text-gray-500">Submitted At</p>
+                            <p className="font-medium">
+                                {goodsReceipt.submitted_at}
+                            </p>
+                        </div>
+                    </>
+                )}
 
                     {goodsReceipt.posted_at && (
                         <>
@@ -218,6 +329,43 @@ export default function Show({ goodsReceipt }: Props) {
                     </div>
                 )}
             </div>
+
+            {goodsReceipt.return_history.length > 0 && (
+                <div className="rounded-lg border border-orange-200 p-5">
+                    <h2 className="mb-4 font-semibold text-orange-700">
+                        Return History
+                    </h2>
+
+                    <div className="space-y-4">
+                        {goodsReceipt.return_history.map((entry) => (
+                            <div
+                                key={entry.id}
+                                className="rounded-md bg-orange-50 p-4"
+                            >
+                                <div className="flex flex-wrap justify-between gap-2">
+                                    <p className="text-sm font-medium">
+                                        Returned by: {entry.returner?.name ?? '—'}
+                                    </p>
+
+                                    <p className="text-xs text-gray-500">
+                                        {entry.returned_at}
+                                    </p>
+                                </div>
+
+                                <div className="mt-2">
+                                    <p className="text-xs font-medium text-gray-500">
+                                        Reason for Return
+                                    </p>
+
+                                    <p className="mt-1 text-sm">
+                                        {entry.return_reason}
+                                    </p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
 
             <div className="overflow-hidden rounded-lg border">
                 <div className="border-b p-5">

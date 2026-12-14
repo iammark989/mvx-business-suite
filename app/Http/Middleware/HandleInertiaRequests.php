@@ -94,8 +94,18 @@ class HandleInertiaRequests extends Middleware
                         'tax-configurations.update',
                         'tax-configurations.manage-status',
 
+                        // Purchase Orders
                         'purchase-orders.view',
+
+                        // Goods Receipts
                         'goods-receipts.view',
+                        'goods-receipts.create',
+                        'goods-receipts.update',
+                        'goods-receipts.submit',
+                        'goods-receipts.verify',
+                        'goods-receipts.return',
+                        'goods-receipts.post',
+                        'goods-receipts.cancel',
                         
                         // Inventory
                         'inventory.view',

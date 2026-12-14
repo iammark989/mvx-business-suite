@@ -337,6 +337,26 @@ class GoodsReceiptController extends Controller
             ->with('success', 'Goods Receipt updated successfully.');
     }
 
+    public function edit(GoodsReceipt $goodsReceipt)
+    {
+        Gate::authorize('goods-receipts.update');
+
+        if (! in_array($goodsReceipt->status, ['draft', 'returned'], true)) {
+            abort(403, 'Only draft or returned Goods Receipts can be edited.');
+        }
+
+        $goodsReceipt->load([
+            'purchaseOrder.supplier',
+            'warehouse',
+            'items.uom',
+            'items.purchaseOrderItem',
+        ]);
+
+        return Inertia::render('admin/goods-receipts/edit', [
+            'goodsReceipt' => $goodsReceipt,
+        ]);
+    }
+
 
     public function submit(GoodsReceipt $goodsReceipt)
     {
@@ -548,7 +568,9 @@ class GoodsReceiptController extends Controller
             'purchaseOrder.supplier',
             'warehouse',
             'creator',
+            'submitter',
             'poster',
+            'returnHistory.returner',
             'items.uom',
             'items.purchaseOrderItem',
         ]);
@@ -766,5 +788,81 @@ class GoodsReceiptController extends Controller
             ->with('success', 'Goods Receipt verified and posted successfully.');
     }
 
+    public function editPurchaseOrderItems(
+        GoodsReceipt $goodsReceipt
+    ): JsonResponse {
+        Gate::authorize('goods-receipts.update');
+
+        if (! in_array($goodsReceipt->status, ['draft', 'returned'], true)) {
+            abort(422, 'Only draft or returned Goods Receipts can be edited.');
+        }
+
+        $goodsReceipt->load('items');
+
+        $purchaseOrder = PurchaseOrder::query()
+            ->whereKey($goodsReceipt->purchase_order_id)
+            ->firstOrFail();
+
+        if (! in_array($purchaseOrder->status, ['ordered', 'partially_received'], true)) {
+            abort(422, 'This Purchase Order can no longer receive goods.');
+        }
+
+        $items = PurchaseOrderItem::query()
+            ->where('purchase_order_id', $purchaseOrder->id)
+            ->whereRaw('quantity > COALESCE(received_qty, 0)')
+            ->orderBy('id')
+            ->get();
+
+        $reservedQuantities = GoodsReceiptItem::query()
+            ->selectRaw('purchase_order_item_id, SUM(quantity_received) as reserved_quantity')
+            ->whereIn('purchase_order_item_id', $items->pluck('id'))
+            ->where('goods_receipt_id', '!=', $goodsReceipt->id)
+            ->whereHas('goodsReceipt', function ($query) {
+                $query->whereIn('status', ['draft', 'pending_verification']);
+            })
+            ->groupBy('purchase_order_item_id')
+            ->pluck('reserved_quantity', 'purchase_order_item_id');
+
+        $currentQuantities = $goodsReceipt->items
+            ->keyBy('purchase_order_item_id');
+
+        return response()->json([
+            'purchase_order' => [
+                'id' => $purchaseOrder->id,
+                'po_number' => $purchaseOrder->po_number,
+                'warehouse' => $goodsReceipt->warehouse,
+                'supplier' => $purchaseOrder->supplier,
+            ],
+            'items' => $items->map(function ($item) use (
+                $reservedQuantities,
+                $currentQuantities
+            ) {
+                $receivedQty = (float) ($item->received_qty ?? 0);
+                $orderedQty = (float) $item->quantity;
+                $reservedQty = (float) ($reservedQuantities[$item->id] ?? 0);
+
+                $remainingQty = max(
+                    0,
+                    $orderedQty - $receivedQty - $reservedQty
+                );
+
+                $currentItem = $currentQuantities->get($item->id);
+
+                return [
+                    'purchase_order_item_id' => $item->id,
+                    'item_id' => $item->item_id,
+                    'item_number' => $item->item_number,
+                    'description' => $item->description,
+                    'uom_id' => $item->uom_id,
+                    'ordered_quantity' => $item->quantity,
+                    'received_quantity' => $item->received_qty ?? '0',
+                    'remaining_quantity' => number_format($remainingQty, 4, '.', ''),
+                    'current_quantity' => $currentItem?->quantity_received ?? '0',
+                    'uom_conversion' => $item->uom_conversion,
+                    'unit_cost' => $item->unit_cost,
+                ];
+            })->values(),
+        ]);
+    }    
 
 }

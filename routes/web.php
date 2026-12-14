@@ -580,6 +580,14 @@ Route::middleware(['auth', 'verified'])
                     Route::get('/{goodsReceipt}', [GoodsReceiptController::class, 'show'])
                         ->middleware('can:goods-receipts.view')
                         ->name('show');
+
+                    Route::get('/{goodsReceipt}/edit', [GoodsReceiptController::class, 'edit'])
+                        ->middleware('can:goods-receipts.update')
+                        ->name('edit');
+                        
+                    Route::get('/{goodsReceipt}/purchase-order-items', [GoodsReceiptController::class, 'editPurchaseOrderItems'])
+                        ->middleware('can:goods-receipts.update')
+                        ->name('edit-purchase-order-items');    
                 });
 
 

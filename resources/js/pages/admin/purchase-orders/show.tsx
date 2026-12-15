@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { router } from '@inertiajs/react';
+import { useConfirmation } from '@/contexts/ConfirmationContext';
 
 
 type Supplier = {
@@ -158,9 +159,11 @@ export default function Show() {
         auth,
     } = usePage<PageProps>().props;
 
+    const { confirm } = useConfirmation();
+
     const canClose =
     auth.permissions.includes('purchase-orders.close') &&
-    ['ordered', 'partially_received', 'fully_received'].includes(
+    ['ordered', 'partially_received'].includes(
         purchaseOrder.status
     );
 
@@ -216,8 +219,15 @@ export default function Show() {
                                 type="button"
                                 
                                 className="cursor-pointer inline-flex h-9 items-center justify-center gap-2 rounded-md bg-sky-600 px-4 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
-                                onClick={() => {
-                                    if (window.confirm('Confirm and order this purchase order?')) {
+                                onClick={async () => {
+                                    const confirmed = await confirm({
+                                        title: 'Confirm Purchase Order',
+                                        message: 'Are you sure you want to confirm and order this purchase order?',
+                                        confirmLabel: 'Confirm / Order',
+                                        variant: 'default',
+                                    });
+
+                                    if (confirmed) {
                                         router.post(
                                             `/admin/purchase-orders/${purchaseOrder.id}/submit`
                                         );
@@ -228,12 +238,19 @@ export default function Show() {
                             </button>
                         )}
 
-                        {canCancel && (
+                        {canCancel && purchaseOrder.status === 'draft' && (
                             <button
                                 type="button"
                                 className="cursor-pointer inline-flex h-9 items-center justify-center gap-2 rounded-md border border-destructive/40 bg-background px-4 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
-                                onClick={() => {
-                                    if (window.confirm('Are you sure you want to cancel this purchase order?')) {
+                                onClick={async () => {
+                                    const confirmed = await confirm({
+                                        title: 'Cancel Purchase Order',
+                                        message: 'Are you sure you want to cancel this purchase order? This action may not be undone.',
+                                        confirmLabel: 'Cancel PO',
+                                        variant: 'destructive',
+                                    });
+
+                                    if (confirmed) {
                                         router.post(
                                             `/admin/purchase-orders/${purchaseOrder.id}/cancel`
                                         );
@@ -416,22 +433,24 @@ export default function Show() {
                             <button
                                 type="button"
                                 className="cursor-pointer inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
-                                onClick={() => {
-                                    if (
-                                        hasOutstandingQty &&
-                                        !closureNotes.trim()
-                                    ) {
+                                onClick={async () => {
+                                    if (hasOutstandingQty && !closureNotes.trim()) {
                                         window.alert(
                                             'Please provide closure notes for the unserved quantities.'
                                         );
                                         return;
                                     }
 
-                                    if (
-                                        window.confirm(
-                                            'Are you sure you want to close this purchase order? This action cannot be undone.'
-                                        )
-                                    ) {
+                                    const confirmed = await confirm({
+                                        title: 'Close Purchase Order',
+                                        message: hasOutstandingQty
+                                            ? 'Are you sure you want to close this purchase order? Any remaining quantities will be recorded as unserved. This action cannot be undone.'
+                                            : 'All ordered quantities have been received. Are you sure you want to close this purchase order?',
+                                        confirmLabel: 'Close Purchase Order',
+                                        variant: 'warning',
+                                    });
+
+                                    if (confirmed) {
                                         router.post(
                                             `/admin/purchase-orders/${purchaseOrder.id}/close`,
                                             {
@@ -469,7 +488,7 @@ export default function Show() {
                                         Item Number
                                     </th>
 
-                                    <th className="min-w-[220px] px-4 py-3 font-medium">
+                                    <th className="min-w-55 px-4 py-3 font-medium">
                                         Description
                                     </th>
 

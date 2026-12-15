@@ -13,6 +13,8 @@ import {
     Warehouse,
     SlidersHorizontal,
     ClipboardList,
+    ShoppingCart,
+    ContactRound,
 } from 'lucide-react';
 
 import {
@@ -70,6 +72,10 @@ export function NavMain() {
         'purchase-orders.view',
     );
 
+    // Sales
+    const canViewSales = auth.permissions.includes('sales-orders.view');
+    const canViewCustomers = auth.permissions.includes('customers.view');
+
     const canViewGoodsReceipts = auth.permissions.includes(
         'goods-receipts.view',
     );
@@ -82,6 +88,10 @@ export function NavMain() {
 
     const isPurchasingSectionActive =
         isPurchaseOrdersSectionActive || isGoodsReceiptsSectionActive;
+
+    const isSalesSectionActive =
+    isCurrentOrParentUrl('/admin/sales') ||
+    isCurrentOrParentUrl('/admin/customers');
 
     // Active navigation states
     const isUsersSectionActive = isCurrentOrParentUrl(users.index());
@@ -125,6 +135,8 @@ export function NavMain() {
         isPurchasingSectionActive,
     );
 
+    const [salesOpen, setSalesOpen] = useState(isSalesSectionActive);
+
 
     useEffect(() => {
         if (isInventorySectionActive) {
@@ -149,6 +161,12 @@ export function NavMain() {
             setPurchasingOpen(true);
         }
     }, [isPurchasingSectionActive]);
+
+    useEffect(() => {
+        if (isSalesSectionActive) {
+            setSalesOpen(true);
+        }
+    }, [isSalesSectionActive]);
 
     return (
         <>
@@ -347,7 +365,80 @@ export function NavMain() {
                 </SidebarGroup>
             )}
 
-            
+            {/* Sales */}
+            {(canViewSales || canViewCustomers) && (
+                <SidebarGroup className="px-2 py-0">
+                    <Collapsible
+                        open={salesOpen}
+                        onOpenChange={setSalesOpen}
+                        className="group/collapsible"
+                    >
+                        <SidebarMenu>
+                            <SidebarMenuItem>
+                                <CollapsibleTrigger asChild>
+                                    <SidebarMenuButton
+                                        tooltip="Sales"
+                                        isActive={isSalesSectionActive}
+                                    >
+                                        <ShoppingCart />
+                                        <span>Sales</span>
+                                        <ChevronDown className="ml-auto transition-transform group-data-[state=open]/collapsible:rotate-180" />
+                                    </SidebarMenuButton>
+                                </CollapsibleTrigger>
+
+                                <CollapsibleContent>
+                                    <SidebarMenuSub>
+                                        {canViewSales && (
+                                            <>
+                                                <SidebarMenuSubItem>
+                                                    <SidebarMenuSubButton
+                                                        asChild
+                                                        isActive={
+                                                            isCurrentUrl('/admin/sales') ||
+                                                            isCurrentUrl('/admin/sales/')
+                                                        }
+                                                    >
+                                                        <Link href="/admin/sales" prefetch>
+                                                            <ShoppingCart />
+                                                            <span>Sales Orders</span>
+                                                        </Link>
+                                                    </SidebarMenuSubButton>
+                                                </SidebarMenuSubItem>
+
+                                                <SidebarMenuSubItem>
+                                                    <SidebarMenuSubButton
+                                                        asChild
+                                                        isActive={isCurrentUrl('/admin/sales/create')}
+                                                    >
+                                                        <Link href="/admin/sales/create" prefetch>
+                                                            <Package />
+                                                            <span>Create Sales Order</span>
+                                                        </Link>
+                                                    </SidebarMenuSubButton>
+                                                </SidebarMenuSubItem>
+                                            </>
+                                        )}
+
+                                        {canViewCustomers && (
+                                            <SidebarMenuSubItem>
+                                                <SidebarMenuSubButton
+                                                    asChild
+                                                    isActive={isCurrentOrParentUrl('/admin/customers')}
+                                                >
+                                                    <Link href="/admin/customers" prefetch>
+                                                        <ContactRound />
+                                                        <span>Customers</span>
+                                                    </Link>
+                                                </SidebarMenuSubButton>
+                                            </SidebarMenuSubItem>
+                                        )}
+                                    </SidebarMenuSub>
+                                </CollapsibleContent>
+                            </SidebarMenuItem>
+                        </SidebarMenu>
+                    </Collapsible>
+                </SidebarGroup>
+            )}
 
 
             {/* Business Setup */}

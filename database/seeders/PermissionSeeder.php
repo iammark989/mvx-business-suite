@@ -119,6 +119,14 @@ class PermissionSeeder extends Seeder
             'goods-receipts.post',
             'goods-receipts.cancel',
 
+            // Sales
+            'sales-orders.view',
+            'sales-orders.create',
+            'sales-orders.update',
+            'goods-receipts.submit',
+            'sales-orders.post',
+            'sales-orders.cancel',
+
             // Inventory
             'inventory.view',
             'inventory.adjust',
@@ -265,6 +273,12 @@ class PermissionSeeder extends Seeder
                 'goods-receipts.post',
                 'goods-receipts.cancel',
 
+                // Sales
+                'sales-orders.view',
+                'sales-orders.create',
+                'sales-orders.update',
+                'sales-orders.finalize',
+
                 // Inventory
                 'inventory.view',
                 'inventory.adjust',
@@ -278,11 +292,6 @@ class PermissionSeeder extends Seeder
                 // Physical Inventory Counts
                 'physical-inventory-counts.view',
                 'physical-inventory-counts.post',
-
-                'sales-orders.view',
-                'sales-orders.create',
-                'sales-orders.update',
-                'sales-orders.finalize',
 
                 'accounting.view',
                 'accounting.manage',
@@ -368,6 +377,12 @@ class PermissionSeeder extends Seeder
                 'goods-receipts.post',
                 'goods-receipts.cancel',
 
+                // Sales
+                'sales-orders.view',
+                'sales-orders.create',
+                'sales-orders.update',
+                'sales-orders.finalize',
+
                 // Inventory
                 'inventory.view',
                 'inventory.adjust',
@@ -381,11 +396,6 @@ class PermissionSeeder extends Seeder
                 // Physical Inventory Counts
                 'physical-inventory-counts.view',
                 'physical-inventory-counts.post',
-
-                'sales-orders.view',
-                'sales-orders.create',
-                'sales-orders.update',
-                'sales-orders.finalize',
 
                 'accounting.view',
 
@@ -417,6 +427,9 @@ class PermissionSeeder extends Seeder
                 'suppliers.view',
                 'warehouses.view',
                 'price-types.view',
+
+                // Sales
+                'sales-orders.view',
 
                 'tax-configurations.view',
                 'tax-configurations.create',

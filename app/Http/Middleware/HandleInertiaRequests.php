@@ -111,6 +111,12 @@ class HandleInertiaRequests extends Middleware
                         'goods-receipts.return',
                         'goods-receipts.post',
                         'goods-receipts.cancel',
+
+                        // Sales
+                        'sales-orders.view',
+                        'sales-orders.create',
+                        'sales-orders.update',
+                        'sales-orders.finalize',
                         
                         // Inventory
                         'inventory.view',

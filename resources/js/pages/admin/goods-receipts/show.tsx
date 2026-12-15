@@ -1,4 +1,6 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { useConfirmation } from '@/contexts/ConfirmationContext';
+import { useState } from 'react';
 
 type PageProps = {
     auth: {
@@ -72,6 +74,10 @@ export default function Show({ goodsReceipt }: Props) {
 
     const { auth } = usePage<PageProps>().props;
 
+    const { confirm } = useConfirmation();
+
+    const [returnModalOpen, setReturnModalOpen] = useState(false);
+
     const can = (permission: string) =>
         auth.permissions.includes(permission);
 
@@ -87,21 +93,31 @@ export default function Show({ goodsReceipt }: Props) {
         return_reason: '',
     });
 
-    const handleSubmit = () => {
-        const confirmed = window.confirm(
-            `Submit Goods Receipt ${goodsReceipt.gr_number} for Accounting verification?`,
-        );
+    const handleSubmit = async () => {
+        const confirmed = await confirm({
+            title: 'Submit Goods Receipt',
+            message: `Submit Goods Receipt ${goodsReceipt.gr_number} for Accounting verification?`,
+            confirmLabel:
+                goodsReceipt.status === 'returned'
+                    ? 'Resubmit for Verification'
+                    : 'Submit for Verification',
+            variant: 'default',
+        });
 
         if (!confirmed) return;
 
         post(`/admin/goods-receipts/${goodsReceipt.id}/submit`);
     };
 
-    const handlePost = () => {
-        const confirmed = window.confirm(
-            `Verify and post Goods Receipt ${goodsReceipt.gr_number}?\n\n` +
+    const handlePost = async () => {
+        const confirmed = await confirm({
+            title: 'Verify & Post Goods Receipt',
+            message:
+                `Verify and post Goods Receipt ${goodsReceipt.gr_number}?\n\n` +
                 'This will update inventory and the Purchase Order received quantities. This action cannot be undone.',
-        );
+            confirmLabel: 'Verify & Post',
+            variant: 'warning',
+        });
 
         if (!confirmed) return;
 
@@ -109,13 +125,14 @@ export default function Show({ goodsReceipt }: Props) {
     };
 
     const handleReturn = () => {
-        const reason = window.prompt(
-            `Enter the reason for returning Goods Receipt ${goodsReceipt.gr_number} for correction:`,
-        );
+        setData('return_reason', '');
+        setReturnModalOpen(true);
+    };
 
-        if (!reason || !reason.trim()) return;
+    const submitReturn = () => {
+        const trimmedReason = data.return_reason.trim();
 
-        const trimmedReason = reason.trim();
+        if (!trimmedReason) return;
 
         transform(() => ({
             return_reason: trimmedReason,
@@ -123,29 +140,100 @@ export default function Show({ goodsReceipt }: Props) {
 
         post(`/admin/goods-receipts/${goodsReceipt.id}/return`, {
             onSuccess: () => {
+                setReturnModalOpen(false);
                 reset();
             },
         });
     };
 
-    const handleCancel = () => {
-        const confirmed = window.confirm(
-            `Are you sure you want to cancel Goods Receipt ${goodsReceipt.gr_number}?\n\n` +
+    const handleCancel = async () => {
+        const confirmed = await confirm({
+            title: 'Cancel Goods Receipt',
+            message:
+                `Are you sure you want to cancel Goods Receipt ${goodsReceipt.gr_number}?\n\n` +
                 'This will release the reserved quantity for this draft receipt. No inventory or Purchase Order received quantities will be changed.',
-        );
+            confirmLabel: 'Cancel Goods Receipt',
+            variant: 'destructive',
+        });
 
-        if (!confirmed) {
-            return;
-        }
+        if (!confirmed) return;
 
-        post(
-            `/admin/goods-receipts/${goodsReceipt.id}/cancel`,
-        );
+        post(`/admin/goods-receipts/${goodsReceipt.id}/cancel`);
     };
 
     return (
         <>
         <Head title="Goods Receipt Details"/>
+
+        { returnModalOpen && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="return-modal-title"
+                    className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl"
+                >
+                    <h2
+                        id="return-modal-title"
+                        className="text-lg font-semibold text-gray-900"
+                    >
+                        Return Goods Receipt for Correction
+                    </h2>
+
+                    <p className="mt-2 text-sm text-gray-600">
+                        Goods Receipt: {goodsReceipt.gr_number}
+                    </p>
+
+                    <div className="mt-5">
+                        <label
+                            htmlFor="return-reason"
+                            className="mb-2 block text-sm font-medium text-gray-700"
+                        >
+                            Reason for Return <span className="text-red-600">*</span>
+                        </label>
+
+                        <textarea
+                            id="return-reason"
+                            value={data.return_reason}
+                            onChange={(event) =>
+                                setData('return_reason', event.target.value)
+                            }
+                            rows={4}
+                            placeholder="Explain the discrepancy or correction required..."
+                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                            disabled={processing}
+                        />
+
+                        <p className="mt-1 text-xs text-gray-500">
+                            Please provide a clear explanation so the Warehouseman knows what needs to be corrected.
+                        </p>
+                    </div>
+
+                    <div className="mt-6 flex justify-end gap-3">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setReturnModalOpen(false);
+                                reset();
+                            }}
+                            disabled={processing}
+                            className="cursor-pointer rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                        >
+                            Cancel
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={submitReturn}
+                            disabled={processing || !data.return_reason.trim()}
+                            className="cursor-pointer rounded-lg bg-orange-600 px-4 py-2 text-sm font-medium text-white hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            {processing ? 'Processing...' : 'Return for Correction'}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        )}
         <div className="space-y-6 p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>

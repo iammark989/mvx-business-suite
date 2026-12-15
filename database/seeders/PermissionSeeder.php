@@ -119,14 +119,6 @@ class PermissionSeeder extends Seeder
             'goods-receipts.post',
             'goods-receipts.cancel',
 
-            // Sales
-            'sales-orders.view',
-            'sales-orders.create',
-            'sales-orders.update',
-            'goods-receipts.submit',
-            'sales-orders.post',
-            'sales-orders.cancel',
-
             // Inventory
             'inventory.view',
             'inventory.adjust',

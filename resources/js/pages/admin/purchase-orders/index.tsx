@@ -62,16 +62,18 @@ function StatusBadge({ status }: { status: string }) {
         draft: 'bg-gray-100 text-gray-700',
         ordered: 'bg-blue-100 text-blue-700',
         partially_received: 'bg-amber-100 text-amber-700',
-        received: 'bg-green-100 text-green-700',
+        fully_received: 'bg-green-100 text-green-700',
         cancelled: 'bg-red-100 text-red-700',
+        closed_incomplete: 'bg-orange-100 text-orange-700',
     };
 
     const labels: Record<string, string> = {
         draft: 'Draft',
         ordered: 'Ordered',
         partially_received: 'Partially Received',
-        received: 'Received',
+        fully_received: 'Fully Received',
         cancelled: 'Cancelled',
+        closed_incomplete:'Closed Incomplete',
     };
 
     return (
@@ -217,15 +219,16 @@ export default function Index() {
                                     <option value="draft">Draft</option>
                                     <option value="ordered">Ordered</option>
                                     <option value="partially_received">Partially Received</option>
-                                    <option value="received">Received</option>
+                                    <option value="fully_received">Fully Received</option>
                                     <option value="cancelled">Cancelled</option>
+                                    <option value="closed_incomplete">Closed Incomplete</option>
                                 </select>
                             </div>
 
                             <div className="flex gap-2">
                                 <button
                                     type="submit"
-                                    className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+                                    className="cursor-pointer inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
                                 >
                                     Search
                                 </button>

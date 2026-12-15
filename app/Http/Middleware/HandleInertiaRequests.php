@@ -96,6 +96,11 @@ class HandleInertiaRequests extends Middleware
 
                         // Purchase Orders
                         'purchase-orders.view',
+                        'purchase-orders.create',
+                        'purchase-orders.update',
+                        'purchase-orders.submit',
+                        'purchase-orders.cancel-draft',
+                        'purchase-orders.close',
 
                         // Goods Receipts
                         'goods-receipts.view',

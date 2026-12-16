@@ -2,7 +2,7 @@ import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFo
 import items from './items'
 /**
 * @see \App\Http\Controllers\Admin\SalesController::index
- * @see app/Http/Controllers/Admin/SalesController.php:0
+ * @see app/Http/Controllers/Admin/SalesController.php:18
  * @route '/admin/sales'
  */
 export const index = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -17,7 +17,7 @@ index.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\SalesController::index
- * @see app/Http/Controllers/Admin/SalesController.php:0
+ * @see app/Http/Controllers/Admin/SalesController.php:18
  * @route '/admin/sales'
  */
 index.url = (options?: RouteQueryOptions) => {
@@ -26,7 +26,7 @@ index.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Admin\SalesController::index
- * @see app/Http/Controllers/Admin/SalesController.php:0
+ * @see app/Http/Controllers/Admin/SalesController.php:18
  * @route '/admin/sales'
  */
 index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -35,7 +35,7 @@ index.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\Admin\SalesController::index
- * @see app/Http/Controllers/Admin/SalesController.php:0
+ * @see app/Http/Controllers/Admin/SalesController.php:18
  * @route '/admin/sales'
  */
 index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -45,7 +45,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\Admin\SalesController::index
- * @see app/Http/Controllers/Admin/SalesController.php:0
+ * @see app/Http/Controllers/Admin/SalesController.php:18
  * @route '/admin/sales'
  */
     const indexForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -55,7 +55,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\Admin\SalesController::index
- * @see app/Http/Controllers/Admin/SalesController.php:0
+ * @see app/Http/Controllers/Admin/SalesController.php:18
  * @route '/admin/sales'
  */
         indexForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -64,7 +64,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\Admin\SalesController::index
- * @see app/Http/Controllers/Admin/SalesController.php:0
+ * @see app/Http/Controllers/Admin/SalesController.php:18
  * @route '/admin/sales'
  */
         indexForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -80,7 +80,7 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
     index.form = indexForm
 /**
 * @see \App\Http\Controllers\Admin\SalesController::create
- * @see app/Http/Controllers/Admin/SalesController.php:132
+ * @see app/Http/Controllers/Admin/SalesController.php:176
  * @route '/admin/sales/create'
  */
 export const create = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -95,7 +95,7 @@ create.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\SalesController::create
- * @see app/Http/Controllers/Admin/SalesController.php:132
+ * @see app/Http/Controllers/Admin/SalesController.php:176
  * @route '/admin/sales/create'
  */
 create.url = (options?: RouteQueryOptions) => {
@@ -104,7 +104,7 @@ create.url = (options?: RouteQueryOptions) => {
 
 /**
 * @see \App\Http\Controllers\Admin\SalesController::create
- * @see app/Http/Controllers/Admin/SalesController.php:132
+ * @see app/Http/Controllers/Admin/SalesController.php:176
  * @route '/admin/sales/create'
  */
 create.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -113,7 +113,7 @@ create.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
 })
 /**
 * @see \App\Http\Controllers\Admin\SalesController::create
- * @see app/Http/Controllers/Admin/SalesController.php:132
+ * @see app/Http/Controllers/Admin/SalesController.php:176
  * @route '/admin/sales/create'
  */
 create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -123,7 +123,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
     /**
 * @see \App\Http\Controllers\Admin\SalesController::create
- * @see app/Http/Controllers/Admin/SalesController.php:132
+ * @see app/Http/Controllers/Admin/SalesController.php:176
  * @route '/admin/sales/create'
  */
     const createForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -133,7 +133,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
 
             /**
 * @see \App\Http\Controllers\Admin\SalesController::create
- * @see app/Http/Controllers/Admin/SalesController.php:132
+ * @see app/Http/Controllers/Admin/SalesController.php:176
  * @route '/admin/sales/create'
  */
         createForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -142,7 +142,7 @@ create.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
             /**
 * @see \App\Http\Controllers\Admin\SalesController::create
- * @see app/Http/Controllers/Admin/SalesController.php:132
+ * @see app/Http/Controllers/Admin/SalesController.php:176
  * @route '/admin/sales/create'
  */
         createForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

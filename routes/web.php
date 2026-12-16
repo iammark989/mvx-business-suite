@@ -618,25 +618,30 @@ Route::middleware(['auth', 'verified'])
 
             Route::prefix('sales')->name('sales.')->group(function () {
                 Route::get('/', [SalesController::class, 'index'])
+                    ->middleware('can:sales-orders.view')
                     ->name('index');
 
                 Route::get('/create', [SalesController::class, 'create'])
+                    ->middleware('can:sales-orders.create')
                     ->name('create');
 
-                // Item search — keep before dynamic {sale} routes
                 Route::get('/items/search', [SalesController::class, 'searchItems'])
                     ->name('items.search');
 
                 Route::post('/', [SalesController::class, 'store'])
+                    ->middleware('can:sales-orders.create')
                     ->name('store');
 
                 Route::get('/{sale}', [SalesController::class, 'show'])
+                    ->middleware('can:sales-orders.view')
                     ->name('show');
 
                 Route::get('/{sale}/edit', [SalesController::class, 'edit'])
+                    ->middleware('can:sales-orders.update')
                     ->name('edit');
 
                 Route::put('/{sale}', [SalesController::class, 'update'])
+                    ->middleware('can:sales-orders.update')
                     ->name('update');
             });
             

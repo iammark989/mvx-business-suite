@@ -23,6 +23,7 @@ type OpeningInventoryItem = {
     id: number;
     item_id: number;
     quantity: string;
+    unit_cost: string;
     item: Item;
 };
 
@@ -45,6 +46,7 @@ type PageProps = {
 type OpeningItemEntry = {
     item_id: string;
     quantity: string;
+    unit_cost: '',
 };
 
 export default function Edit({
@@ -59,6 +61,7 @@ export default function Edit({
         items: openingInventory.items.map((entry) => ({
             item_id: String(entry.item_id),
             quantity: String(entry.quantity),
+            unit_cost: String(entry.unit_cost),
         })) as OpeningItemEntry[],
     });
 
@@ -84,6 +87,7 @@ export default function Edit({
             {
                 item_id: '',
                 quantity: '',
+                unit_cost: '',
             },
         ]);
     }
@@ -171,7 +175,7 @@ export default function Edit({
                             </p>
                         </div>
 
-                        <div className="grid gap-5 md:grid-cols-2">
+                        <div className="grid gap-5 md:grid-cols-3">
                             <div>
                                 <label
                                     htmlFor="warehouse_id"
@@ -331,7 +335,7 @@ export default function Edit({
                                                 </button>
                                             </div>
 
-                                            <div className="grid gap-5 md:grid-cols-2">
+                                            <div className="grid gap-5 md:grid-cols-3">
                                                 <div>
                                                     <label
                                                         htmlFor={`item-${index}`}
@@ -418,6 +422,35 @@ export default function Edit({
                                                     {renderError(
                                                         `items.${index}.quantity`,
                                                     )}
+                                                </div>
+
+                                                <div>
+                                                    <label
+                                                        htmlFor={`unit-cost-${index}`}
+                                                        className={labelClass}
+                                                    >
+                                                        Unit Cost
+                                                    </label>
+
+                                                    <input
+                                                        id={`unit-cost-${index}`}
+                                                        type="number"
+                                                        min="0.0001"
+                                                        step="0.0001"
+                                                        value={entry.unit_cost}
+                                                        onChange={(event) =>
+                                                            updateItem(
+                                                                index,
+                                                                'unit_cost',
+                                                                event.target.value,
+                                                            )
+                                                        }
+                                                        required
+                                                        className={inputClass}
+                                                        placeholder="Enter unit cost"
+                                                    />
+
+                                                    {renderError(`items.${index}.unit_cost`)}
                                                 </div>
                                             </div>
 

@@ -718,6 +718,17 @@ class GoodsReceiptController extends Controller
                     ->lockForUpdate()
                     ->firstOrFail();
 
+                $conversion = (string) $receiptItem->uom_conversion;
+                $purchaseUnitCost = (string) $receiptItem->unit_cost;
+
+                if (bccomp($conversion, '0', 4) <= 0) {
+                    throw ValidationException::withMessages([
+                        'items' => "Invalid UOM conversion for item {$receiptItem->item_number}.",
+                    ]);
+                }
+
+                $baseUnitCost = bcdiv($purchaseUnitCost, $conversion, 4);    
+
                 $receivedQty = (float) $receiptItem->quantity_received;
                 $orderedQty = (float) $poItem->quantity;
                 $alreadyReceivedQty = (float) ($poItem->received_qty ?? 0);
@@ -751,6 +762,7 @@ class GoodsReceiptController extends Controller
                     transactionType: 'RECEIPT',
                     direction: 'IN',
                     quantity: (string) $receiptItem->stock_quantity,
+                    unitCost: $baseUnitCost,
                     referenceNumber: $receipt->gr_number,
                     createdBy: auth()->id(),
                     remarks: "Goods Receipt {$receipt->gr_number}",

@@ -924,7 +924,7 @@ edit.head = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: nu
     edit.form = editForm
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::editPurchaseOrderItems
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:791
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:803
  * @route '/admin/goods-receipts/{goodsReceipt}/purchase-order-items'
  */
 export const editPurchaseOrderItems = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -939,7 +939,7 @@ editPurchaseOrderItems.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::editPurchaseOrderItems
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:791
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:803
  * @route '/admin/goods-receipts/{goodsReceipt}/purchase-order-items'
  */
 editPurchaseOrderItems.url = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -972,7 +972,7 @@ editPurchaseOrderItems.url = (args: { goodsReceipt: number | { id: number } } | 
 
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::editPurchaseOrderItems
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:791
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:803
  * @route '/admin/goods-receipts/{goodsReceipt}/purchase-order-items'
  */
 editPurchaseOrderItems.get = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -981,7 +981,7 @@ editPurchaseOrderItems.get = (args: { goodsReceipt: number | { id: number } } | 
 })
 /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::editPurchaseOrderItems
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:791
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:803
  * @route '/admin/goods-receipts/{goodsReceipt}/purchase-order-items'
  */
 editPurchaseOrderItems.head = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -991,7 +991,7 @@ editPurchaseOrderItems.head = (args: { goodsReceipt: number | { id: number } } |
 
     /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::editPurchaseOrderItems
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:791
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:803
  * @route '/admin/goods-receipts/{goodsReceipt}/purchase-order-items'
  */
     const editPurchaseOrderItemsForm = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1001,7 +1001,7 @@ editPurchaseOrderItems.head = (args: { goodsReceipt: number | { id: number } } |
 
             /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::editPurchaseOrderItems
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:791
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:803
  * @route '/admin/goods-receipts/{goodsReceipt}/purchase-order-items'
  */
         editPurchaseOrderItemsForm.get = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -1010,7 +1010,7 @@ editPurchaseOrderItems.head = (args: { goodsReceipt: number | { id: number } } |
         })
             /**
 * @see \App\Http\Controllers\Admin\GoodsReceiptController::editPurchaseOrderItems
- * @see app/Http/Controllers/Admin/GoodsReceiptController.php:791
+ * @see app/Http/Controllers/Admin/GoodsReceiptController.php:803
  * @route '/admin/goods-receipts/{goodsReceipt}/purchase-order-items'
  */
         editPurchaseOrderItemsForm.head = (args: { goodsReceipt: number | { id: number } } | [goodsReceipt: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({

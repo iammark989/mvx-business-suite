@@ -10,9 +10,66 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use App\Models\Warehouse;
 use Inertia\Inertia;
+use App\Models\Sale;
+use Illuminate\Validation\Rule;
 
 class SalesController extends Controller
 {
+    public function index(Request $request)
+    {
+        Gate::authorize('sales-orders.view');
+
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => [
+                'nullable',
+                Rule::in([
+                    'draft',
+                    'confirmed',
+                    'cancelled',
+                ]),
+            ],
+        ]);
+
+        $search = trim($validated['search'] ?? '');
+        $status = $validated['status'] ?? '';
+
+        $sales = Sale::query()
+            ->with([
+                'customer:id,customer_code,name',
+                'warehouse:id,name',
+                'creator:id,name',
+            ])
+            ->withCount('items')
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($subQuery) use ($search) {
+                    $subQuery
+                        ->where('sales_number', 'like', "%{$search}%")
+                        ->orWhereHas('customer', function ($customerQuery) use ($search) {
+                            $customerQuery->where(function ($customerSubQuery) use ($search) {
+                                $customerSubQuery
+                                    ->where('name', 'like', "%{$search}%")
+                                    ->orWhere('customer_code', 'like', "%{$search}%");
+                            });
+                        });
+                });
+            })
+            ->when($status !== '', function ($query) use ($status) {
+                $query->where('status', $status);
+            })
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        return Inertia::render('admin/sales/index', [
+            'sales' => $sales,
+            'filters' => [
+                'search' => $search,
+                'status' => $status,
+            ],
+        ]);
+    }
+
     public function searchItems(Request $request)
     {
         abort_unless(
@@ -42,25 +99,12 @@ class SalesController extends Controller
         |
         */
 
-        if (! empty($validated['customer_id'])) {
-            $customer = Customer::query()
-                ->with('priceType')
-                ->where('is_active', true)
-                ->findOrFail($validated['customer_id']);
+        $resolved = $this->resolveCustomerAndPriceType(
+            $validated['customer_id'] ?? null
+        );
 
-            $priceType = $customer->priceType;
-
-            if (! $priceType || ! $priceType->is_active) {
-                return response()->json([
-                    'message' => 'The customer does not have an active price type assigned.',
-                ], 422);
-            }
-        } else {
-            $priceType = PriceType::query()
-                ->where('code', 'RET')
-                ->where('is_active', true)
-                ->firstOrFail();
-        }
+        $customer = $resolved['customer'];
+        $priceType = $resolved['priceType'];
 
         /*
         |--------------------------------------------------------------------------
@@ -156,5 +200,32 @@ class SalesController extends Controller
             'customers' => $customers,
             'warehouses' => $warehouses,
         ]);
+    }
+
+    private function resolveCustomerAndPriceType(?int $customerId): array
+    {
+        if ($customerId) {
+            $customer = Customer::query()
+                ->with('priceType')
+                ->where('is_active', true)
+                ->findOrFail($customerId);
+        } else {
+            $customer = Customer::query()
+                ->with('priceType')
+                ->where('customer_code', 'CUST000001')
+                ->where('is_active', true)
+                ->firstOrFail();
+        }
+
+        $priceType = $customer->priceType;
+
+        if (! $priceType || ! $priceType->is_active) {
+            abort(422, 'The customer does not have an active price type assigned.');
+        }
+
+        return [
+            'customer' => $customer,
+            'priceType' => $priceType,
+        ];
     }
 }

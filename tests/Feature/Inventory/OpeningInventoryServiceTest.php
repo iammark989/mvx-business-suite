@@ -32,6 +32,14 @@ class OpeningInventoryServiceTest extends TestCase
         Warehouse $warehouse,
         array $items,
     ): array {
+        $items = array_map(
+            fn (array $item) => [
+                'unit_cost' => '10.0000',
+                ...$item,
+            ],
+            $items,
+        );
+
         return [
             'warehouse_id' => $warehouse->id,
             'transaction_date' => now()->toDateTimeString(),
@@ -230,6 +238,7 @@ class OpeningInventoryServiceTest extends TestCase
             quantity: '10.0000',
             referenceNumber: 'OPN-EXISTING',
             createdBy: $user->id,
+            unitCost: '10.0000',
         );
 
         $document = $this->openingInventoryService->createDraft(
@@ -279,6 +288,7 @@ class OpeningInventoryServiceTest extends TestCase
             quantity: '5.0000',
             referenceNumber: 'OPN-EXISTING',
             createdBy: $user->id,
+            unitCost: '10.0000',
         );
 
         $document = $this->openingInventoryService->createDraft(

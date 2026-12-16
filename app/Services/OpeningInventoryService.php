@@ -40,6 +40,7 @@ class OpeningInventoryService
                 $openingInventory->items()->create([
                     'item_id' => $item['item_id'],
                     'quantity' => $item['quantity'],
+                    'unit_cost' => $item['unit_cost'],
                 ]);
             }
 
@@ -82,6 +83,7 @@ class OpeningInventoryService
                 $openingInventory->items()->create([
                     'item_id' => $item['item_id'],
                     'quantity' => $item['quantity'],
+                    'unit_cost' => $item['unit_cost'],
                 ]);
             }
 
@@ -163,6 +165,7 @@ class OpeningInventoryService
                     transactionType: 'OPENING',
                     direction: 'IN',
                     quantity: (string) $openingItem->quantity,
+                    unitCost: (string) $openingItem->unit_cost,
                     referenceNumber: $openingInventory->opening_number,
                     createdBy: $postedBy,
                     remarks: $openingInventory->remarks,
@@ -218,6 +221,11 @@ class OpeningInventoryService
                 'exists:items,id',
             ],
             'items.*.quantity' => [
+                'required',
+                'regex:/^\d{1,11}(\.\d{1,4})?$/',
+                'not_in:0,0.0,0.00,0.000,0.0000',
+            ],
+            'items.*.unit_cost' => [
                 'required',
                 'regex:/^\d{1,11}(\.\d{1,4})?$/',
                 'not_in:0,0.0,0.00,0.000,0.0000',

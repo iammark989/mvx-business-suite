@@ -23,6 +23,7 @@ class Sale extends Model
         'confirmed_by',
         'confirmed_at',
         'notes',
+        'price_type_id',
     ];
 
     protected function casts(): array
@@ -60,5 +61,10 @@ class Sale extends Model
     public function items(): HasMany
     {
         return $this->hasMany(SaleItem::class);
+    }
+
+    public function priceType(): BelongsTo
+    {
+        return $this->belongsTo(PriceType::class);
     }
 }

@@ -29,6 +29,7 @@ class InventoryService
         ?int $createdBy = null,
         ?string $remarks = null,
         ?string $transactionDate = null,
+        ?string $unitCost = null,
     ): InventoryTransaction {
         return $this->recordMovementInternal(
             itemId: $itemId,
@@ -40,6 +41,7 @@ class InventoryService
             createdBy: $createdBy,
             remarks: $remarks,
             transactionDate: $transactionDate,
+            unitCost: $unitCost,
             physicalInventoryCountId: null,
         );
     }
@@ -81,6 +83,7 @@ class InventoryService
             createdBy: $createdBy,
             remarks: $remarks,
             transactionDate: $transactionDate,
+            unitCost: null,
             physicalInventoryCountId: $physicalInventoryCountId,
         );
     }
@@ -101,6 +104,7 @@ class InventoryService
         ?int $createdBy,
         ?string $remarks,
         ?string $transactionDate,
+        ?string $unitCost,
         ?int $physicalInventoryCountId,
     ): InventoryTransaction {
         $movementTypes = [
@@ -134,9 +138,38 @@ class InventoryService
             $quantityInScaled
         );
 
+        $normalizedUnitCost = null;
+
+        if ($unitCost !== null) {
+            $unitCost = trim($unitCost);
+
+            if (! preg_match('/^\d{1,11}(\.\d{1,4})?$/', $unitCost)) {
+                throw ValidationException::withMessages([
+                    'unit_cost' => 'Unit cost must be a valid non-negative number with up to four decimal places.',
+                ]);
+            }
+
+            [$whole, $decimal] = array_pad(
+                explode('.', $unitCost, 2),
+                2,
+                ''
+            );
+
+            $normalizedUnitCost = $whole . '.' . str_pad($decimal, 4, '0');
+        }
+
         if ($quantityInScaled <= 0) {
             throw ValidationException::withMessages([
                 'quantity' => 'The movement quantity must be greater than zero.',
+            ]);
+        }
+
+        if (
+            in_array($transactionType, ['RECEIPT', 'OPENING'], true)
+            && $normalizedUnitCost === null
+        ) {
+            throw ValidationException::withMessages([
+                'unit_cost' => 'A unit cost is required for receipt and opening inventory movements.',
             ]);
         }
 
@@ -150,6 +183,7 @@ class InventoryService
             $createdBy,
             $remarks,
             $transactionDate,
+            $normalizedUnitCost,
             $normalizedQuantity,
             $physicalInventoryCountId,
         ) {
@@ -263,8 +297,79 @@ class InventoryService
                 ]);
             }
 
+            $incomingCost = '0.0000';
+            $totalCost = '0.0000';
+            $newAverageCost = (string) $stock->average_cost;
+            $newInventoryValue = (string) $stock->inventory_value;
+
+            if ($direction === 'IN') {
+                $incomingCost = $normalizedUnitCost
+                    ?? (string) $stock->average_cost;
+                $movementUnitCost = $incomingCost;    
+
+                if (bccomp($incomingCost, '0.0000', 4) <= 0) {
+                    throw ValidationException::withMessages([
+                        'unit_cost' => 'A valid unit cost is required because this warehouse has no established average cost.',
+                    ]);
+                }
+
+                $totalCost = bcmul(
+                    $normalizedQuantity,
+                    $incomingCost,
+                    4
+                );
+
+                $newInventoryValue = bcadd(
+                    (string) $stock->inventory_value,
+                    $totalCost,
+                    4
+                );
+
+                $newAverageCost = bcdiv(
+                    $newInventoryValue,
+                    $this->fromScaledQuantity($newBalance),
+                    4
+                );
+            } else {
+                // Use the current warehouse average cost for outgoing stock.
+                $newAverageCost = (string) $stock->average_cost;
+                $movementUnitCost = $newAverageCost;
+
+                if (bccomp($newAverageCost, '0.0000', 4) <= 0) {
+                    throw ValidationException::withMessages([
+                        'unit_cost' => 'Cannot issue inventory because this warehouse has no valid average cost.',
+                    ]);
+                }
+
+                $totalCost = bcmul(
+                    $normalizedQuantity,
+                    $newAverageCost,
+                    4
+                );
+
+                $newInventoryValue = bcsub(
+                    (string) $stock->inventory_value,
+                    $totalCost,
+                    4
+                );
+
+                if (bccomp($newInventoryValue, '0.0000', 4) < 0) {
+                    throw ValidationException::withMessages([
+                        'inventory_value' => 'The inventory value cannot become negative. Please review the warehouse inventory valuation.',
+                    ]);
+                }
+
+                // Reset valuation when the warehouse has no remaining stock.
+                if ($newBalance === 0) {
+                    $newAverageCost = '0.0000';
+                    $newInventoryValue = '0.0000';
+                }
+            }
+
             $stock->update([
                 'quantity' => $this->fromScaledQuantity($newBalance),
+                'average_cost' => $newAverageCost,
+                'inventory_value' => $newInventoryValue,
             ]);
 
             return InventoryTransaction::query()->create([
@@ -278,6 +383,8 @@ class InventoryService
                 'quantity_out' => $direction === 'OUT'
                     ? $normalizedQuantity
                     : '0.0000',
+                'unit_cost' => $movementUnitCost,
+                'total_cost' => $totalCost,    
                 'balance_after' => $this->fromScaledQuantity($newBalance),
                 'transaction_date' => $transactionDate
                     ? Carbon::parse($transactionDate)

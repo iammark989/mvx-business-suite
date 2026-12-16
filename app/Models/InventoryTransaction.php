@@ -14,6 +14,8 @@ class InventoryTransaction extends Model
         'reference_number',
         'quantity_in',
         'quantity_out',
+        'unit_cost',
+        'total_cost',
         'balance_after',
         'transaction_date',
         'created_by',
@@ -27,6 +29,8 @@ class InventoryTransaction extends Model
             'quantity_out' => 'decimal:4',
             'balance_after' => 'decimal:4',
             'transaction_date' => 'datetime',
+            'unit_cost' => 'decimal:4',
+            'total_cost' => 'decimal:4',
         ];
     }
 

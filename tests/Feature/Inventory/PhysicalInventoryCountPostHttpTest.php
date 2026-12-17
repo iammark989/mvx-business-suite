@@ -58,6 +58,8 @@ class PhysicalInventoryCountPostHttpTest extends TestCase
         $count->items()->where('item_id', $item->id)->update([
             'actual_quantity' => '110.0000',
             'variance_quantity' => '10.0000',
+            'valuation_unit_cost' => '25.0000',
+            'is_included' => true,
             'remarks' => 'Additional stock found',
         ]);
 

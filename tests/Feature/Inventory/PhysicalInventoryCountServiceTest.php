@@ -8,6 +8,8 @@ use App\Models\Item;
 use App\Models\PhysicalInventoryCount;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Models\ItemPrice;
+use App\Models\PriceType;
 use App\Services\InventoryService;
 use App\Services\PhysicalInventoryCountService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -83,6 +85,7 @@ class PhysicalInventoryCountServiceTest extends TestCase
             quantity: '125.5000',
             referenceNumber: 'GR-PIC-TEST-001',
             createdBy: $user->id,
+            unitCost: '10.0000',
         );
 
         $document = $this->physicalInventoryCountService->createDraft(
@@ -128,6 +131,7 @@ class PhysicalInventoryCountServiceTest extends TestCase
             quantity: '50.0000',
             referenceNumber: 'GR-PIC-TEST-002',
             createdBy: $user->id,
+            unitCost: '10.0000',
         );
 
         $document = $this->physicalInventoryCountService->createDraft(
@@ -291,6 +295,7 @@ class PhysicalInventoryCountServiceTest extends TestCase
                 transactionType: 'RECEIPT',
                 direction: 'IN',
                 quantity: '10',
+                unitCost: '10.0000',
             );
 
             $this->fail('Inventory movement should be blocked during an active physical inventory count.');
@@ -327,6 +332,7 @@ class PhysicalInventoryCountServiceTest extends TestCase
             transactionType: 'RECEIPT',
             direction: 'IN',
             quantity: '10',
+            unitCost: '10.0000',
         );
 
         $this->assertDatabaseHas('inventory_stocks', [
@@ -351,6 +357,7 @@ class PhysicalInventoryCountServiceTest extends TestCase
             quantity: '100.0000',
             referenceNumber: 'GR-PIC-POST-001',
             createdBy: $user->id,
+            unitCost: '10.0000',
         );
 
         $document = $this->physicalInventoryCountService->createDraft(
@@ -366,8 +373,10 @@ class PhysicalInventoryCountServiceTest extends TestCase
         $document->items()->where('item_id', $item->id)->update([
             'actual_quantity' => '115.0000',
             'variance_quantity' => '15.0000',
+            'valuation_unit_cost' => '10.0000',
+            'is_included' => true,
             'remarks' => 'Additional stock found during count',
-        ]);
+        ]);;
 
         $document->update([
             'imported_file_name' => 'pic-test.xlsx',
@@ -415,6 +424,7 @@ class PhysicalInventoryCountServiceTest extends TestCase
             quantity: '100.0000',
             referenceNumber: 'GR-PIC-POST-002',
             createdBy: $user->id,
+            unitCost: '10.0000',
         );
 
         $document = $this->physicalInventoryCountService->createDraft(
@@ -430,6 +440,8 @@ class PhysicalInventoryCountServiceTest extends TestCase
         $document->items()->where('item_id', $item->id)->update([
             'actual_quantity' => '80.0000',
             'variance_quantity' => '-20.0000',
+            'valuation_unit_cost' => '10.0000',
+            'is_included' => true,
             'remarks' => 'Stock shortage found during count',
         ]);
 
@@ -477,6 +489,7 @@ class PhysicalInventoryCountServiceTest extends TestCase
             quantity: '100.0000',
             referenceNumber: 'GR-PIC-POST-003',
             createdBy: $user->id,
+            unitCost: '10.0000',
         );
 
         $document = $this->physicalInventoryCountService->createDraft(
@@ -492,7 +505,9 @@ class PhysicalInventoryCountServiceTest extends TestCase
         $document->items()->where('item_id', $item->id)->update([
             'actual_quantity' => '110.0000',
             'variance_quantity' => '10.0000',
-            'remarks' => 'Additional stock found during count',
+            'valuation_unit_cost' => '10.0000',
+            'is_included' => true,
+            'remarks' => 'Stock shortage found during count',
         ]);
 
         $document->update([
@@ -541,6 +556,7 @@ class PhysicalInventoryCountServiceTest extends TestCase
             quantity: '5.0000',
             referenceNumber: 'GR-PIC-POST-004',
             createdBy: $user->id,
+            unitCost: '10.0000',
         );
 
         $document = $this->physicalInventoryCountService->createDraft(
@@ -556,6 +572,8 @@ class PhysicalInventoryCountServiceTest extends TestCase
         $document->items()->where('item_id', $item->id)->update([
             'actual_quantity' => '0.0000',
             'variance_quantity' => '-5.0000',
+            'valuation_unit_cost' => '10.0000',
+            'is_included' => true,
             'remarks' => 'Stock shortage found during count',
         ]);
 
@@ -593,6 +611,130 @@ class PhysicalInventoryCountServiceTest extends TestCase
         ]);
 
         $this->assertDatabaseCount('inventory_transactions', 1);
+    }
+
+    public function test_it_uses_purchase_price_as_fallback_cost_for_positive_variance_when_warehouse_has_no_average_cost(): void
+    {
+        $user = User::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $item = Item::factory()->create();
+
+        $purchasePriceType = PriceType::query()->firstOrCreate(
+            ['code' => 'PUR'],
+            [
+                'name' => 'Purchase Price',
+                'description' => 'Purchase price for testing.',
+                'is_active' => true,
+            ]
+        );
+
+        ItemPrice::query()->create([
+            'item_id' => $item->id,
+            'price_type_id' => $purchasePriceType->id,
+            'price' => '25.0000',
+        ]);
+
+        $document = $this->physicalInventoryCountService->createDraft(
+            $this->validDocumentData($warehouse),
+            $user->id,
+        );
+
+        $this->physicalInventoryCountService->startCount(
+            $document->id,
+            $user->id,
+        );
+
+        $document->items()->where('item_id', $item->id)->update([
+            'actual_quantity' => '10.0000',
+            'variance_quantity' => '10.0000',
+            'valuation_unit_cost' => '25.0000',
+            'is_included' => true,
+            'remarks' => 'Additional stock found during count',
+        ]);
+
+        $document->update([
+            'imported_file_name' => 'pic-pur-fallback-test.xlsx',
+            'imported_at' => now(),
+        ]);
+
+        $this->physicalInventoryCountService->postCount(
+            $document->id,
+            $user->id,
+        );
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+            'quantity' => '10.0000',
+            'average_cost' => '25.0000',
+            'inventory_value' => '250.0000',
+        ]);
+
+        $this->assertDatabaseHas('inventory_transactions', [
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+            'transaction_type' => 'ADJUSTMENT_IN',
+            'quantity_in' => '10.0000',
+            'unit_cost' => '25.0000',
+        ]);
+    }
+
+    public function test_it_snapshots_purchase_price_when_importing_count_rows(): void
+    {
+        $user = User::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $item = Item::factory()->create();
+
+        $purchasePriceType = PriceType::query()->firstOrCreate(
+            ['code' => 'PUR'],
+            [
+                'name' => 'Purchase Price',
+                'description' => 'Purchase price for testing.',
+                'is_active' => true,
+            ]
+        );
+
+        ItemPrice::query()->create([
+            'item_id' => $item->id,
+            'price_type_id' => $purchasePriceType->id,
+            'price' => '25.0000',
+        ]);
+
+        $document = $this->physicalInventoryCountService->createDraft(
+            $this->validDocumentData($warehouse),
+            $user->id,
+        );
+
+        $this->physicalInventoryCountService->startCount(
+            $document->id,
+            $user->id,
+        );
+
+        $this->physicalInventoryCountService->importCountRows(
+            $document->id,
+            [
+                [
+                    'item_number' => $item->item_number,
+                    'actual_count' => '10',
+                    'remarks' => 'Additional stock found',
+                ],
+            ],
+            'pic-import-test.xlsx',
+        );
+
+        $this->assertDatabaseHas('physical_inventory_count_items', [
+            'physical_inventory_count_id' => $document->id,
+            'item_id' => $item->id,
+            'actual_quantity' => '10.0000',
+            'variance_quantity' => '10.0000',
+            'valuation_unit_cost' => '25.0000',
+            'is_included' => true,
+        ]);
+
+        $this->assertDatabaseHas('physical_inventory_counts', [
+            'id' => $document->id,
+            'imported_file_name' => 'pic-import-test.xlsx',
+        ]);
     }
 
 }

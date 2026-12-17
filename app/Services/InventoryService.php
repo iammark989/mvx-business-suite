@@ -42,6 +42,7 @@ class InventoryService
             remarks: $remarks,
             transactionDate: $transactionDate,
             unitCost: $unitCost,
+            fallbackUnitCost: null,
             physicalInventoryCountId: null,
         );
     }
@@ -62,6 +63,7 @@ class InventoryService
         ?int $createdBy = null,
         ?string $remarks = null,
         ?string $transactionDate = null,
+        ?string $fallbackUnitCost = null,
     ): InventoryTransaction {
         $direction = strtoupper($direction);
 
@@ -84,6 +86,7 @@ class InventoryService
             remarks: $remarks,
             transactionDate: $transactionDate,
             unitCost: null,
+            fallbackUnitCost: $fallbackUnitCost,
             physicalInventoryCountId: $physicalInventoryCountId,
         );
     }
@@ -105,6 +108,7 @@ class InventoryService
         ?string $remarks,
         ?string $transactionDate,
         ?string $unitCost,
+        ?string $fallbackUnitCost,
         ?int $physicalInventoryCountId,
     ): InventoryTransaction {
         $movementTypes = [
@@ -139,6 +143,26 @@ class InventoryService
         );
 
         $normalizedUnitCost = null;
+
+        $normalizedFallbackUnitCost = null;
+
+        if ($fallbackUnitCost !== null) {
+            $fallbackUnitCost = trim($fallbackUnitCost);
+
+            if (!preg_match('/^\d{1,11}(\.\d{1,4})?$/', $fallbackUnitCost)) {
+                throw ValidationException::withMessages([
+                    'unit_cost' => 'The fallback unit cost must be a valid positive number with up to 4 decimal places.',
+                ]);
+            }
+
+            [$whole, $decimal] = array_pad(
+                explode('.', $fallbackUnitCost, 2),
+                2,
+                ''
+            );
+
+            $normalizedFallbackUnitCost = $whole . '.' . str_pad($decimal, 4, '0');
+        }
 
         if ($unitCost !== null) {
             $unitCost = trim($unitCost);
@@ -184,6 +208,7 @@ class InventoryService
             $remarks,
             $transactionDate,
             $normalizedUnitCost,
+            $normalizedFallbackUnitCost,
             $normalizedQuantity,
             $physicalInventoryCountId,
         ) {
@@ -305,7 +330,18 @@ class InventoryService
             if ($direction === 'IN') {
                 $incomingCost = $normalizedUnitCost
                     ?? (string) $stock->average_cost;
-                $movementUnitCost = $incomingCost;    
+
+                // Use the PUR snapshot only for a PIC increase when
+                // the warehouse has no established average cost.
+                if (
+                    $normalizedUnitCost === null
+                    && $physicalInventoryCountId !== null
+                    && bccomp($incomingCost, '0.0000', 4) <= 0
+                ) {
+                    $incomingCost = $normalizedFallbackUnitCost ?? $incomingCost;
+                }
+
+                $movementUnitCost = $incomingCost; 
 
                 if (bccomp($incomingCost, '0.0000', 4) <= 0) {
                     throw ValidationException::withMessages([

@@ -13,6 +13,8 @@ class PhysicalInventoryCountItem extends Model
         'system_quantity',
         'actual_quantity',
         'variance_quantity',
+        'valuation_unit_cost',
+        'is_included',
         'remarks',
     ];
 
@@ -22,6 +24,8 @@ class PhysicalInventoryCountItem extends Model
             'system_quantity' => 'decimal:4',
             'actual_quantity' => 'decimal:4',
             'variance_quantity' => 'decimal:4',
+            'valuation_unit_cost' => 'decimal:4',
+            'is_included' => 'boolean',
         ];
     }
 

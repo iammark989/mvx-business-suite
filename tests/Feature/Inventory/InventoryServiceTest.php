@@ -26,6 +26,7 @@ class InventoryServiceTest extends TestCase
             transactionType: 'OPENING',
             direction: 'IN',
             quantity: '10.5000',
+            unitCost: '10.0000',
             remarks: 'Initial inventory',
         );
 
@@ -59,6 +60,7 @@ class InventoryServiceTest extends TestCase
             transactionType: 'OPENING',
             direction: 'IN',
             quantity: '10.0000',
+            unitCost: '10.0000',
         );
 
         // Deduct 2.5 units from inventory.
@@ -101,6 +103,7 @@ class InventoryServiceTest extends TestCase
             transactionType: 'OPENING',
             direction: 'IN',
             quantity: '5.0000',
+            unitCost: '10.0000',
         );
 
         // Attempt to deduct more than the available stock.
@@ -280,6 +283,7 @@ class InventoryServiceTest extends TestCase
             transactionType: 'OPENING',
             direction: 'IN',
             quantity: '1.1234',
+            unitCost: '10.0000',
         );
 
         $stock = InventoryStock::query()

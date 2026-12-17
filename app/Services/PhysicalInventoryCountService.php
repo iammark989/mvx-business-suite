@@ -189,7 +189,14 @@ class PhysicalInventoryCountService
             }
 
             $snapshotItems = $count->items()
-                ->with('item:id,item_number')
+                ->with([
+                    'item:id,item_number',
+                    'item.prices' => function ($query) {
+                        $query->whereHas('priceType', function ($priceTypeQuery) {
+                            $priceTypeQuery->where('code', 'PUR');
+                        });
+                    },
+                ])
                 ->get()
                 ->keyBy(fn ($item) => (string) $item->item->item_number);
 
@@ -270,6 +277,18 @@ class PhysicalInventoryCountService
 
                 $snapshotItem = $snapshotItems->get($itemNumber);
 
+                $purchasePrice = $snapshotItem->item->prices->first();
+
+                if (
+                    !$purchasePrice ||
+                    $purchasePrice->price === null ||
+                    (float) $purchasePrice->price <= 0
+                ) {
+                    throw ValidationException::withMessages([
+                        'file' => "Item {$itemNumber} does not have a valid PUR (Purchase Price). Please configure its Purchase Price before importing.",
+                    ]);
+                }
+
                 // Calculate variance using the database snapshot.
                 // Never trust the uploaded System Quantity column.
                 $systemQuantity = (float) $snapshotItem->system_quantity;
@@ -310,57 +329,39 @@ class PhysicalInventoryCountService
                         '.',
                         ''
                     ),
+                    'valuation_unit_cost' => number_format(
+                        (float) $purchasePrice->price,
+                        4,
+                        '.',
+                        ''
+                    ),
                     'remarks' => $remarks ?: null,
                 ];
             }
 
-            // Items omitted or deleted from the spreadsheet are treated
-            // as having an actual quantity of zero for a full count.
-            $missingItems = $snapshotItems->keys()
-                ->diff(array_keys($seenItemNumbers));
-
-            foreach ($missingItems as $itemNumber) {
-                $snapshotItem = $snapshotItems->get($itemNumber);
-
-                $systemQuantity = (float) $snapshotItem->system_quantity;
-                $actualQuantity = 0;
-                $variance = $actualQuantity - $systemQuantity;
-
-                if (abs($variance) < 0.00005) {
-                    $variance = 0;
-                }
-
-                $remarks = $variance != 0
-                    ? 'Not found during physical count'
-                    : null;
-
-                $validatedRows[] = [
-                    'count_item' => $snapshotItem,
-                    'actual_quantity' => number_format(
-                        $actualQuantity,
-                        4,
-                        '.',
-                        ''
-                    ),
-                    'variance_quantity' => number_format(
-                        $variance,
-                        4,
-                        '.',
-                        ''
-                    ),
-                    'remarks' => $remarks,
-                ];
+            // Reset all snapshot items first.
+            // Items omitted from the uploaded spreadsheet remain excluded.
+            foreach ($snapshotItems as $snapshotItem) {
+                $snapshotItem->update([
+                    'actual_quantity' => null,
+                    'variance_quantity' => null,
+                    'valuation_unit_cost' => null,
+                    'is_included' => false,
+                    'remarks' => null,
+                ]);
             }
 
-            // Update only after all rows have passed validation.
+            // Include only items actually present in the uploaded spreadsheet.
             foreach ($validatedRows as $row) {
                 $row['count_item']->update([
                     'actual_quantity' => $row['actual_quantity'],
                     'variance_quantity' => $row['variance_quantity'],
+                    'valuation_unit_cost' => $row['valuation_unit_cost'],
+                    'is_included' => true,
                     'remarks' => $row['remarks'],
                 ]);
             }
-
+            
             $count->update([
                 'imported_file_name' => basename($originalFileName),
                 'imported_at' => now(),
@@ -372,8 +373,6 @@ class PhysicalInventoryCountService
             ]);
         }, 3);
     }
-
-
 
     /**
      * Post a physical inventory count and apply its stock variances.
@@ -415,6 +414,7 @@ class PhysicalInventoryCountService
             }
 
             $countItems = $count->items()
+                ->where('is_included', true)
                 ->orderBy('item_id')
                 ->lockForUpdate()
                 ->get();
@@ -432,6 +432,15 @@ class PhysicalInventoryCountService
                 ) {
                     throw ValidationException::withMessages([
                         'items' => 'Every item must have an imported actual quantity before posting.',
+                    ]);
+                }
+
+                if (
+                    $countItem->valuation_unit_cost === null
+                    || (float) $countItem->valuation_unit_cost <= 0
+                ) {
+                    throw ValidationException::withMessages([
+                        'items' => "Item {$countItem->item->item_number} has no valid PUR price snapshot. Please re-import the count.",
                     ]);
                 }
 
@@ -489,6 +498,7 @@ class PhysicalInventoryCountService
                         createdBy: $postedBy,
                         remarks: $countItem->remarks,
                         transactionDate: $count->count_date->format('Y-m-d'),
+                        fallbackUnitCost: (string) $countItem->valuation_unit_cost,
                     );
             }
 

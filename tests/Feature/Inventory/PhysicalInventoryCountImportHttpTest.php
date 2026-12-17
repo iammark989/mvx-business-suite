@@ -7,6 +7,8 @@ use App\Models\Item;
 use App\Models\PhysicalInventoryCount;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Models\ItemPrice;
+use App\Models\PriceType;
 use App\Services\PhysicalInventoryCountService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -47,6 +49,23 @@ class PhysicalInventoryCountImportHttpTest extends TestCase
 
         $firstItem = Item::factory()->create();
         $secondItem = Item::factory()->create();
+
+        $purchasePriceType = PriceType::query()->firstOrCreate(
+            ['code' => 'PUR'],
+            [
+                'name' => 'Purchase Price',
+                'description' => 'Purchase price for testing.',
+                'is_active' => true,
+            ]
+        );
+
+        foreach ([$firstItem, $secondItem] as $item) {
+            ItemPrice::query()->create([
+                'item_id' => $item->id,
+                'price_type_id' => $purchasePriceType->id,
+                'price' => '25.0000',
+            ]);
+        }
 
         InventoryStock::query()->create([
             'item_id' => $firstItem->id,

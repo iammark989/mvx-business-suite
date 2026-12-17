@@ -7,6 +7,8 @@ use App\Models\Item;
 use App\Models\PhysicalInventoryCount;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Models\ItemPrice;
+use App\Models\PriceType;
 use App\Services\PhysicalInventoryCountService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -35,6 +37,23 @@ class PhysicalInventoryCountImportTest extends TestCase
 
         $firstItem = Item::factory()->create();
         $secondItem = Item::factory()->create();
+
+        $purchasePriceType = PriceType::query()->firstOrCreate(
+            ['code' => 'PUR'],
+            [
+                'name' => 'Purchase Price',
+                'description' => 'Purchase price for testing.',
+                'is_active' => true,
+            ]
+        );
+
+        foreach ([$firstItem, $secondItem] as $item) {
+            ItemPrice::query()->create([
+                'item_id' => $item->id,
+                'price_type_id' => $purchasePriceType->id,
+                'price' => '25.0000',
+            ]);
+        }
 
         InventoryStock::query()->create([
             'item_id' => $firstItem->id,
@@ -227,7 +246,7 @@ class PhysicalInventoryCountImportTest extends TestCase
     }
 
     
-    public function test_it_treats_omitted_items_as_zero_actual_count(): void
+    public function test_it_excludes_items_omitted_from_partial_count_import(): void
     {
         $data = $this->createInProgressCount();
 
@@ -243,18 +262,20 @@ class PhysicalInventoryCountImportTest extends TestCase
             'physical-count.xlsx'
         );
 
-        // The submitted item should have its actual count imported.
+        // The submitted item should be included.
         $this->assertDatabaseHas('physical_inventory_count_items', [
             'physical_inventory_count_id' => $data['count']->id,
             'item_id' => $data['firstItem']->id,
             'actual_quantity' => '100.0000',
+            'is_included' => true,
         ]);
 
-        // Omitted items should be treated as actual quantity zero.
+        // Omitted items should remain excluded.
         $this->assertDatabaseHas('physical_inventory_count_items', [
             'physical_inventory_count_id' => $data['count']->id,
             'item_id' => $data['secondItem']->id,
-            'actual_quantity' => '0.0000',
+            'actual_quantity' => null,
+            'is_included' => false,
         ]);
     }
 

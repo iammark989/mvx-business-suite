@@ -12,6 +12,7 @@ class InventoryAdjustmentItem extends Model
         'item_id',
         'adjustment_type',
         'quantity',
+        'unit_cost',
         'remarks',
     ];
 
@@ -19,6 +20,7 @@ class InventoryAdjustmentItem extends Model
     {
         return [
             'quantity' => 'decimal:4',
+            'unit_cost' => 'decimal:4',
         ];
     }
 

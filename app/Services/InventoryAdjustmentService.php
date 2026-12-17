@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\InventoryAdjustment;
 use App\Models\Item;
 use App\Models\Warehouse;
+use App\Models\InventoryStock;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -40,6 +41,7 @@ class InventoryAdjustmentService
                     'item_id' => $item['item_id'],
                     'adjustment_type' => $item['adjustment_type'],
                     'quantity' => $item['quantity'],
+                    'unit_cost' => $item['unit_cost'] ?? null,
                     'remarks' => $item['remarks'],
                 ]);
             }
@@ -146,8 +148,29 @@ class InventoryAdjustmentService
                 ]);
             }
 
-            foreach ($adjustment->items as $adjustmentItem) {
+            foreach ($adjustment->items as $index => $adjustmentItem) {
                 $isIncrease = $adjustmentItem->adjustment_type === 'INCREASE';
+
+                $unitCost = null;
+
+                if ($isIncrease) {
+                    $stock = InventoryStock::query()
+                        ->where('item_id', $adjustmentItem->item_id)
+                        ->where('warehouse_id', $adjustment->warehouse_id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($stock === null || (float) $stock->average_cost <= 0) {
+                        if ($adjustmentItem->unit_cost === null) {
+                            throw ValidationException::withMessages([
+                                "items.{$index}.unit_cost" =>
+                                    'A unit cost is required when the warehouse has no established average cost.',
+                            ]);
+                        }
+
+                        $unitCost = (string) $adjustmentItem->unit_cost;
+                    }
+                }
 
                 $this->inventoryService->recordMovement(
                     itemId: $adjustmentItem->item_id,
@@ -162,6 +185,7 @@ class InventoryAdjustmentService
                     remarks: $adjustmentItem->remarks,
                     transactionDate: $adjustment->transaction_date
                         ->toDateTimeString(),
+                    unitCost: $unitCost,    
                 );
             }
 
@@ -219,6 +243,10 @@ class InventoryAdjustmentService
                 'required',
                 'regex:/^\d{1,11}(\.\d{1,4})?$/',
                 'not_in:0,0.0,0.00,0.000,0.0000',
+            ],
+            'items.*.unit_cost' => [
+                'nullable',
+                'regex:/^\d{1,11}(\.\d{1,4})?$/',
             ],
             'items.*.remarks' => [
                 'required',

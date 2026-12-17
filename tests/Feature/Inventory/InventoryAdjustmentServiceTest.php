@@ -155,6 +155,7 @@ class InventoryAdjustmentServiceTest extends TestCase
                     'item_id' => $item->id,
                     'adjustment_type' => 'INCREASE',
                     'quantity' => '25.5000',
+                    'unit_cost' => '10.0000',
                     'remarks' => 'Additional stock discovered.',
                 ],
             ]),
@@ -189,6 +190,56 @@ class InventoryAdjustmentServiceTest extends TestCase
         ]);
     }
 
+    public function test_it_uses_existing_average_cost_instead_of_manual_unit_cost_for_increase(): void
+    {
+        $user = User::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $item = Item::factory()->create();
+
+        app(InventoryService::class)->recordMovement(
+            itemId: $item->id,
+            warehouseId: $warehouse->id,
+            transactionType: 'RECEIPT',
+            direction: 'IN',
+            quantity: '100.0000',
+            referenceNumber: 'GR-TEST-AVG-001',
+            createdBy: $user->id,
+            unitCost: '10.0000',
+        );
+
+        $document = $this->adjustmentService->createDraft(
+            $this->validDocumentData($warehouse, [
+                [
+                    'item_id' => $item->id,
+                    'adjustment_type' => 'INCREASE',
+                    'quantity' => '20.0000',
+                    'unit_cost' => '15.0000',
+                    'remarks' => 'Additional stock discovered.',
+                ],
+            ]),
+            $user->id,
+        );
+
+        $this->adjustmentService->post($document, $user->id);
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+            'quantity' => '120.0000',
+            'average_cost' => '10.0000',
+            'inventory_value' => '1200.0000',
+        ]);
+
+        $this->assertDatabaseHas('inventory_transactions', [
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+            'transaction_type' => 'ADJUSTMENT_IN',
+            'quantity_in' => '20.0000',
+            'unit_cost' => '10.0000',
+            'total_cost' => '200.0000',
+        ]);
+    }
+
     public function test_it_posts_a_decrease_adjustment_and_updates_stock(): void
     {
         $user = User::factory()->create();
@@ -203,6 +254,7 @@ class InventoryAdjustmentServiceTest extends TestCase
             quantity: '100.0000',
             referenceNumber: 'GR-TEST-001',
             createdBy: $user->id,
+            unitCost: '10.0000',
         );
 
         $document = $this->adjustmentService->createDraft(
@@ -258,6 +310,7 @@ class InventoryAdjustmentServiceTest extends TestCase
             quantity: '50.0000',
             referenceNumber: 'GR-TEST-002',
             createdBy: $user->id,
+            unitCost: '10.0000',
         );
 
         $document = $this->adjustmentService->createDraft(
@@ -266,6 +319,7 @@ class InventoryAdjustmentServiceTest extends TestCase
                     'item_id' => $firstItem->id,
                     'adjustment_type' => 'INCREASE',
                     'quantity' => '20.0000',
+                    'unit_cost' => '10.0000',
                     'remarks' => 'Additional stock found.',
                 ],
                 [
@@ -318,6 +372,7 @@ class InventoryAdjustmentServiceTest extends TestCase
                     'item_id' => $firstItem->id,
                     'adjustment_type' => 'INCREASE',
                     'quantity' => '20.0000',
+                    'unit_cost' => '10.0000',
                     'remarks' => 'Additional stock discovered.',
                 ],
                 [
@@ -438,6 +493,7 @@ class InventoryAdjustmentServiceTest extends TestCase
                     'item_id' => $item->id,
                     'adjustment_type' => 'INCREASE',
                     'quantity' => '10.0000',
+                    'unit_cost' => '10.0000',
                     'remarks' => 'Initial adjustment.',
                 ],
             ]),
@@ -500,6 +556,7 @@ class InventoryAdjustmentServiceTest extends TestCase
             quantity: '50.0000',
             referenceNumber: 'GR-PIC-TEST-001',
             createdBy: $user->id,
+            unitCost: '10.0000',
         );
 
         // Create an active physical inventory count.

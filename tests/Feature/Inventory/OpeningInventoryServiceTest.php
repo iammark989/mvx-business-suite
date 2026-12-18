@@ -445,4 +445,202 @@ class OpeningInventoryServiceTest extends TestCase
             'transaction_type' => 'OPENING',
         ]);
     }
+
+    public function test_it_prevents_a_second_opening_inventory_for_the_same_warehouse(): void
+    {
+        $user = User::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+
+        $firstItem = Item::factory()->create();
+        $secondItem = Item::factory()->create();
+
+        $firstDocument = $this->openingInventoryService->createDraft(
+            $this->validDocumentData($warehouse, [
+                [
+                    'item_id' => $firstItem->id,
+                    'quantity' => '10.0000',
+                ],
+            ]),
+            $user->id,
+        );
+
+        $this->openingInventoryService->post($firstDocument, $user->id);
+
+        $secondDocument = $this->openingInventoryService->createDraft(
+            $this->validDocumentData($warehouse, [
+                [
+                    'item_id' => $secondItem->id,
+                    'quantity' => '20.0000',
+                ],
+            ]),
+            $user->id,
+        );
+
+        try {
+            $this->openingInventoryService->post($secondDocument, $user->id);
+
+            $this->fail('Expected a second opening inventory posting to be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('warehouse_id', $exception->errors());
+        }
+
+        $this->assertSame('DRAFT', $secondDocument->fresh()->status);
+
+        $this->assertDatabaseMissing('inventory_stocks', [
+            'item_id' => $secondItem->id,
+            'warehouse_id' => $warehouse->id,
+        ]);
+    }
+
+    public function test_it_allows_posting_when_another_draft_exists_for_the_same_warehouse(): void
+    {
+        $user = User::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+
+        $firstItem = Item::factory()->create();
+        $secondItem = Item::factory()->create();
+
+        $firstDraft = $this->openingInventoryService->createDraft(
+            $this->validDocumentData($warehouse, [
+                [
+                    'item_id' => $firstItem->id,
+                    'quantity' => '10.0000',
+                ],
+            ]),
+            $user->id,
+        );
+
+        $secondDraft = $this->openingInventoryService->createDraft(
+            $this->validDocumentData($warehouse, [
+                [
+                    'item_id' => $secondItem->id,
+                    'quantity' => '20.0000',
+                ],
+            ]),
+            $user->id,
+        );
+
+        $postedDocument = $this->openingInventoryService->post(
+            $secondDraft,
+            $user->id,
+        );
+
+        $this->assertSame('POSTED', $postedDocument->status);
+        $this->assertSame('DRAFT', $firstDraft->fresh()->status);
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'item_id' => $secondItem->id,
+            'warehouse_id' => $warehouse->id,
+            'quantity' => '20.0000',
+        ]);
+    }
+
+    public function test_it_allows_opening_inventory_for_a_different_warehouse(): void
+    {
+        $user = User::factory()->create();
+
+        $firstWarehouse = Warehouse::factory()->create();
+        $secondWarehouse = Warehouse::factory()->create();
+
+        $firstItem = Item::factory()->create();
+        $secondItem = Item::factory()->create();
+
+        $firstDocument = $this->openingInventoryService->createDraft(
+            $this->validDocumentData($firstWarehouse, [
+                [
+                    'item_id' => $firstItem->id,
+                    'quantity' => '10.0000',
+                ],
+            ]),
+            $user->id,
+        );
+
+        $secondDocument = $this->openingInventoryService->createDraft(
+            $this->validDocumentData($secondWarehouse, [
+                [
+                    'item_id' => $secondItem->id,
+                    'quantity' => '20.0000',
+                ],
+            ]),
+            $user->id,
+        );
+
+        $this->openingInventoryService->post($firstDocument, $user->id);
+
+        $postedSecondDocument = $this->openingInventoryService->post(
+            $secondDocument,
+            $user->id,
+        );
+
+        $this->assertSame('POSTED', $postedSecondDocument->status);
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'item_id' => $firstItem->id,
+            'warehouse_id' => $firstWarehouse->id,
+            'quantity' => '10.0000',
+        ]);
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'item_id' => $secondItem->id,
+            'warehouse_id' => $secondWarehouse->id,
+            'quantity' => '20.0000',
+        ]);
+    }
+
+    public function test_it_returns_only_active_warehouses_without_posted_opening_inventory(): void
+    {
+        $user = User::factory()->create();
+
+        $availableWarehouse = Warehouse::factory()->create([
+            'is_active' => true,
+        ]);
+
+        $draftWarehouse = Warehouse::factory()->create([
+            'is_active' => true,
+        ]);
+
+        $postedWarehouse = Warehouse::factory()->create([
+            'is_active' => true,
+        ]);
+
+        $inactiveWarehouse = Warehouse::factory()->create([
+            'is_active' => false,
+        ]);
+
+        $draftItem = Item::factory()->create();
+        $postedItem = Item::factory()->create();
+
+        // A draft must not remove the warehouse from the available list.
+        $this->openingInventoryService->createDraft(
+            $this->validDocumentData($draftWarehouse, [
+                [
+                    'item_id' => $draftItem->id,
+                    'quantity' => '10.0000',
+                ],
+            ]),
+            $user->id,
+        );
+
+        // A posted document must remove its warehouse from the list.
+        $postedDocument = $this->openingInventoryService->createDraft(
+            $this->validDocumentData($postedWarehouse, [
+                [
+                    'item_id' => $postedItem->id,
+                    'quantity' => '20.0000',
+                ],
+            ]),
+            $user->id,
+        );
+
+        $this->openingInventoryService->post($postedDocument, $user->id);
+
+        $warehouses = $this->openingInventoryService->availableWarehouses();
+
+        $warehouseIds = $warehouses->pluck('id')->all();
+
+        $this->assertContains($availableWarehouse->id, $warehouseIds);
+        $this->assertContains($draftWarehouse->id, $warehouseIds);
+        $this->assertNotContains($postedWarehouse->id, $warehouseIds);
+        $this->assertNotContains($inactiveWarehouse->id, $warehouseIds);
+    }
 }

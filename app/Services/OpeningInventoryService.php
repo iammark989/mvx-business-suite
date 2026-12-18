@@ -124,6 +124,18 @@ class OpeningInventoryService
                 ->lockForUpdate()
                 ->findOrFail($openingInventory->warehouse_id);
 
+            $existingPostedOpening = OpeningInventory::query()
+                    ->where('warehouse_id', $openingInventory->warehouse_id)
+                    ->where('status', 'POSTED')
+                    ->where('id', '!=', $openingInventory->id)
+                    ->exists();
+
+                if ($existingPostedOpening) {
+                    throw ValidationException::withMessages([
+                        'warehouse_id' => 'Opening inventory has already been posted for this warehouse. A warehouse can only have one opening inventory document.',
+                    ]);
+                }    
+
             /*
              * Lock item records in a consistent order.
              * This serializes opening checks for the same items.
@@ -252,5 +264,19 @@ class OpeningInventoryService
     {
         return 'OPN-' . now()->format('Ym') . '-'
             . Str::upper(Str::random(8));
+    }
+
+    /**
+     * Get active warehouses that have not completed opening inventory.
+     */
+    public function availableWarehouses()
+    {
+        return Warehouse::query()
+            ->where('is_active', true)
+            ->whereDoesntHave('openingInventories', function ($query) {
+                $query->where('status', 'POSTED');
+            })
+            ->orderBy('name')
+            ->get(['id', 'code', 'name']);
     }
 }

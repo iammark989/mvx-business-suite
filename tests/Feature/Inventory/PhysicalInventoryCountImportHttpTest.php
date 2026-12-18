@@ -163,10 +163,10 @@ class PhysicalInventoryCountImportHttpTest extends TestCase
         );
 
         $response->assertRedirect();
-        $response->assertSessionHas(
-            'success',
-            'Physical inventory count spreadsheet imported successfully.'
-        );
+        $response->assertSessionHas('notification', [
+            'type' => 'success',
+            'message' => 'Physical inventory count spreadsheet imported successfully. Please review the imported quantities and variances before posting.',
+        ]);
 
         $this->assertDatabaseHas('physical_inventory_count_items', [
             'physical_inventory_count_id' => $data['count']->id,

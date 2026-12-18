@@ -150,13 +150,22 @@ class PhysicalInventoryCountController extends Controller
                 SUM(system_quantity) as total_system_quantity,
                 SUM(CASE WHEN actual_quantity > 0 THEN 1 ELSE 0 END) as positive_actual_items,
                 SUM(CASE WHEN actual_quantity = 0 THEN 1 ELSE 0 END) as zero_actual_items,
-                SUM(CASE WHEN variance_quantity IS NOT NULL AND variance_quantity <> 0 THEN 1 ELSE 0 END) as variance_items
+                SUM(CASE WHEN variance_quantity IS NOT NULL AND variance_quantity <> 0 THEN 1 ELSE 0 END) as variance_items,
+                SUM(CASE WHEN is_included = 1 THEN 1 ELSE 0 END) as included_items,
+                SUM(
+                    CASE
+                        WHEN is_included = 1
+                        THEN COALESCE(variance_quantity, 0) * COALESCE(valuation_unit_cost, 0)
+                        ELSE 0
+                    END
+                ) as estimated_variance_value
             ')
             ->first();
 
         return Inertia::render(
             'admin/inventory/physical-inventory-counts/show',
             [
+                'canPost' => Gate::allows('physical-inventory-counts.post'),
                 'physicalInventoryCount' => $physicalInventoryCount,
                 'countItems' => $countItems,
                 'summary' => [
@@ -165,6 +174,8 @@ class PhysicalInventoryCountController extends Controller
                     'positive_actual_items' => (int) ($summary->positive_actual_items ?? 0),
                     'zero_actual_items' => (int) ($summary->zero_actual_items ?? 0),
                     'variance_items' => (int) ($summary->variance_items ?? 0),
+                    'included_items' => (int) ($summary->included_items ?? 0),
+                    'estimated_variance_value' => (float) ($summary->estimated_variance_value ?? 0),
                 ],
             ]
         );
@@ -202,6 +213,22 @@ class PhysicalInventoryCountController extends Controller
         return redirect()
             ->route('physical-inventory-counts.show', $physicalInventoryCount)
             ->with('success', 'Physical inventory count posted successfully.');
+    }
+
+    public function cancel(
+        PhysicalInventoryCount $physicalInventoryCount,
+        PhysicalInventoryCountService $physicalInventoryCountService
+    ): RedirectResponse {
+        Gate::authorize('physical-inventory-counts.view');
+
+        $physicalInventoryCountService->cancelCount(
+            $physicalInventoryCount->id,
+            auth()->id()
+        );
+
+        return redirect()
+            ->route('physical-inventory-counts.show', $physicalInventoryCount)
+            ->with('success', 'Physical inventory count cancelled successfully.');
     }
 
 
@@ -268,9 +295,11 @@ class PhysicalInventoryCountController extends Controller
             originalFileName: $file->getClientOriginalName()
         );
 
-        return redirect()->back()->with(
-            'success',
-            'Physical inventory count spreadsheet imported successfully.'
-        );
+        return redirect()
+            ->back()
+            ->with('notification', [
+                'type' => 'success',
+                'message' => 'Physical inventory count spreadsheet imported successfully. Please review the imported quantities and variances before posting.',
+            ]);
     }
 }

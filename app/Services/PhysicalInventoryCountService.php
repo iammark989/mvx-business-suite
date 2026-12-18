@@ -20,6 +20,7 @@ class PhysicalInventoryCountService
     /**
      * Create a physical inventory count draft.
      *
+     * Only one non-cancelled count is allowed per warehouse.
      * Creating a draft does not affect stock or suspend movements.
      */
     public function createDraft(
@@ -43,14 +44,34 @@ class PhysicalInventoryCountService
             ],
         ])->validate();
 
-        return PhysicalInventoryCount::query()->create([
-            'count_number' => $this->generateCountNumber(),
-            'warehouse_id' => $validated['warehouse_id'],
-            'status' => 'DRAFT',
-            'count_date' => $validated['count_date'],
-            'remarks' => $validated['remarks'] ?? null,
-            'created_by' => $createdBy,
-        ]);
+        return DB::transaction(function () use (
+            $validated,
+            $createdBy
+        ) {
+            $warehouse = Warehouse::query()
+                ->lockForUpdate()
+                ->findOrFail($validated['warehouse_id']);
+
+            $existingCount = PhysicalInventoryCount::query()
+                ->where('warehouse_id', $warehouse->id)
+                ->whereIn('status', ['DRAFT', 'IN_PROGRESS'])
+                ->exists();
+
+            if ($existingCount) {
+                throw ValidationException::withMessages([
+                    'warehouse_id' => 'This warehouse already has a draft or in-progress physical inventory count.',
+                ]);
+            }
+
+            return PhysicalInventoryCount::query()->create([
+                'count_number' => $this->generateCountNumber(),
+                'warehouse_id' => $warehouse->id,
+                'status' => 'DRAFT',
+                'count_date' => $validated['count_date'],
+                'remarks' => $validated['remarks'] ?? null,
+                'created_by' => $createdBy,
+            ]);
+        }, 3);
     }
 
     /**
@@ -370,6 +391,53 @@ class PhysicalInventoryCountService
             return $count->fresh([
                 'warehouse',
                 'items.item.sellingUom',
+            ]);
+        }, 3);
+    }
+
+    /**
+     * Cancel a physical inventory count.
+     *
+     * Posted counts cannot be cancelled because their inventory
+     * movements have already been recorded.
+     */
+    public function cancelCount(
+        int $countId,
+        ?int $cancelledBy = null
+    ): PhysicalInventoryCount {
+        $initialCount = PhysicalInventoryCount::query()
+            ->findOrFail($countId);
+
+        return DB::transaction(function () use (
+            $countId,
+            $cancelledBy,
+            $initialCount
+        ) {
+            Warehouse::query()
+                ->lockForUpdate()
+                ->findOrFail($initialCount->warehouse_id);
+
+            $count = PhysicalInventoryCount::query()
+                ->lockForUpdate()
+                ->findOrFail($countId);
+
+            if (! in_array($count->status, ['DRAFT', 'IN_PROGRESS'], true)) {
+                throw ValidationException::withMessages([
+                    'status' => 'Only draft or in-progress physical inventory counts can be cancelled.',
+                ]);
+            }
+
+            $count->update([
+                'status' => 'CANCELLED',
+                'cancelled_by' => $cancelledBy,
+                'cancelled_at' => now(),
+            ]);
+
+            return $count->fresh([
+                'warehouse',
+                'creator',
+                'canceller',
+                'items',
             ]);
         }, 3);
     }

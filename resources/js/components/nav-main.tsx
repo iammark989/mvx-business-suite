@@ -15,6 +15,7 @@ import {
     ClipboardList,
     ShoppingCart,
     ContactRound,
+    ClipboardCheck,
 } from 'lucide-react';
 
 import {
@@ -50,9 +51,8 @@ export function NavMain() {
     // Inventory
     const canViewWarehouses = auth.permissions.includes('warehouses.view');
     const canViewInventoryStocks = auth.permissions.includes('inventory.view');
-    const canViewOpeningInventories = auth.permissions.includes(
-        'opening-inventories.view',
-    );
+    const canViewOpeningInventories = auth.permissions.includes('opening-inventories.view',);
+    const canViewPhysicalInventoryCounts = auth.permissions.includes('physical-inventory-counts.view',);
 
     // Business Setup
     const canImportItems = auth.permissions.includes('items.import');
@@ -106,10 +106,10 @@ export function NavMain() {
     const isWarehousesSectionActive = isCurrentOrParentUrl('/admin/warehouses');
     const isInventoryStocksSectionActive = isCurrentOrParentUrl('/admin/inventory/stocks',);
     const isOpeningInventoriesSectionActive = isCurrentOrParentUrl('/admin/inventory/opening-inventories',);
-    const isInventorySectionActive = isWarehousesSectionActive || isInventoryStocksSectionActive || isOpeningInventoriesSectionActive;
-    
-    
+    const isPhysicalInventoryCountsSectionActive = isCurrentOrParentUrl('/admin/inventory/physical-inventory-counts',);
 
+    const isInventorySectionActive = isWarehousesSectionActive || isInventoryStocksSectionActive || isOpeningInventoriesSectionActive || isPhysicalInventoryCountsSectionActive;
+    
     const isBusinessSetupSectionActive =
         isUomsSectionActive ||
         isCategoriesSectionActive ||
@@ -214,7 +214,8 @@ export function NavMain() {
             {(
                 canViewWarehouses ||
                 canViewInventoryStocks ||
-                canViewOpeningInventories
+                canViewOpeningInventories ||
+                canViewPhysicalInventoryCounts
             ) && (
                 <SidebarGroup className="px-2 py-0">
                     <Collapsible
@@ -274,21 +275,39 @@ export function NavMain() {
                                         )}
 
                                          {canViewOpeningInventories && (
-                                        <SidebarMenuSubItem>
-                                            <SidebarMenuSubButton
-                                                asChild
-                                                isActive={isOpeningInventoriesSectionActive}
-                                            >
-                                                <Link
-                                                    href="/admin/inventory/opening-inventories"
-                                                    prefetch
+                                            <SidebarMenuSubItem>
+                                                <SidebarMenuSubButton
+                                                    asChild
+                                                    isActive={isOpeningInventoriesSectionActive}
                                                 >
-                                                    <ClipboardList />
-                                                    <span>Opening Inventory</span>
-                                                </Link>
-                                            </SidebarMenuSubButton>
-                                        </SidebarMenuSubItem>
-                                    )}
+                                                    <Link
+                                                        href="/admin/inventory/opening-inventories"
+                                                        prefetch
+                                                    >
+                                                        <ClipboardList />
+                                                        <span>Opening Inventory</span>
+                                                    </Link>
+                                                </SidebarMenuSubButton>
+                                            </SidebarMenuSubItem>
+                                        )}
+
+                                        {canViewPhysicalInventoryCounts && (
+                                            <SidebarMenuSubItem>
+                                                <SidebarMenuSubButton
+                                                    asChild
+                                                    isActive={isPhysicalInventoryCountsSectionActive}
+                                                >
+                                                    <Link
+                                                        href="/admin/inventory/physical-inventory-counts"
+                                                        prefetch
+                                                    >
+                                                        <ClipboardCheck />
+                                                        <span>Physical Inventory Count</span>
+                                                    </Link>
+                                                </SidebarMenuSubButton>
+                                            </SidebarMenuSubItem>
+                                        )}    
+
                                     </SidebarMenuSub>
 
                                    

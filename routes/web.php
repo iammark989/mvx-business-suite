@@ -382,6 +382,11 @@ Route::middleware(['auth', 'verified'])
                 ->middleware('can:physical-inventory-counts.view')
                 ->name('physical-inventory-counts.index');
 
+        Route::post('/inventory/physical-inventory-counts/{physicalInventoryCount}/cancel',
+                [PhysicalInventoryCountController::class, 'cancel']
+            )->middleware('can:physical-inventory-counts.view')
+            ->name('physical-inventory-counts.cancel');    
+
         Route::get(
             '/inventory/physical-inventory-counts/create',
             [

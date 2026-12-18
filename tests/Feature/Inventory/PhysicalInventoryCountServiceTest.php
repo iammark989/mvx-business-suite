@@ -157,7 +157,7 @@ class PhysicalInventoryCountServiceTest extends TestCase
         ]);
     }
 
-    public function test_it_prevents_starting_another_count_in_the_same_warehouse(): void
+    public function test_it_prevents_creating_another_count_in_the_same_warehouse(): void
     {
         $user = User::factory()->create();
         $warehouse = Warehouse::factory()->create();
@@ -174,34 +174,27 @@ class PhysicalInventoryCountServiceTest extends TestCase
             $user->id,
         );
 
-        $secondDocument = $this->physicalInventoryCountService->createDraft(
-            $this->validDocumentData($warehouse),
-            $user->id,
-        );
-
         try {
-            $this->physicalInventoryCountService->startCount(
-                $secondDocument->id,
+            $this->physicalInventoryCountService->createDraft(
+                $this->validDocumentData($warehouse),
                 $user->id,
             );
 
             $this->fail(
-                'Expected the second count to be blocked for the same warehouse.'
+                'A second count should not be created while another count is in progress.'
             );
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey(
-                'warehouse',
+                'warehouse_id',
                 $exception->errors()
             );
         }
 
         $this->assertSame('IN_PROGRESS', $firstDocument->fresh()->status);
-        $this->assertSame('DRAFT', $secondDocument->fresh()->status);
 
-        $this->assertDatabaseCount(
-            'physical_inventory_count_items',
-            1
-        );
+        $this->assertDatabaseCount('physical_inventory_counts', 1);
+
+        $this->assertDatabaseCount('physical_inventory_count_items', 1);
     }
 
     public function test_it_allows_counts_in_different_warehouses(): void
@@ -737,4 +730,237 @@ class PhysicalInventoryCountServiceTest extends TestCase
         ]);
     }
 
+    public function test_it_cancels_a_draft_count_and_preserves_audit_information(): void
+    {
+        $user = User::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $item = Item::factory()->create();
+
+        $document = $this->physicalInventoryCountService->createDraft(
+            $this->validDocumentData($warehouse),
+            $user->id,
+        );
+
+        $cancelledDocument = $this->physicalInventoryCountService->cancelCount(
+            $document->id,
+            $user->id,
+        );
+
+        $this->assertSame('CANCELLED', $cancelledDocument->status);
+        $this->assertSame($user->id, $cancelledDocument->cancelled_by);
+        $this->assertNotNull($cancelledDocument->cancelled_at);
+
+        $this->assertDatabaseHas('physical_inventory_counts', [
+            'id' => $document->id,
+            'status' => 'CANCELLED',
+            'cancelled_by' => $user->id,
+        ]);
+
+        // Cancellation must not delete the document or its count items.
+        $this->assertDatabaseHas('physical_inventory_counts', [
+            'id' => $document->id,
+            'count_number' => $document->count_number,
+        ]);
+
+        $this->assertDatabaseCount('physical_inventory_count_items', 0);
+    }
+
+    public function test_it_cancels_an_in_progress_count_and_preserves_count_items(): void
+    {
+        $user = User::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $item = Item::factory()->create();
+
+        app(InventoryService::class)->recordMovement(
+            itemId: $item->id,
+            warehouseId: $warehouse->id,
+            transactionType: 'RECEIPT',
+            direction: 'IN',
+            quantity: '100.0000',
+            referenceNumber: 'GR-PIC-CANCEL-001',
+            createdBy: $user->id,
+            unitCost: '10.0000',
+        );
+
+        $document = $this->physicalInventoryCountService->createDraft(
+            $this->validDocumentData($warehouse),
+            $user->id,
+        );
+
+        $this->physicalInventoryCountService->startCount(
+            $document->id,
+            $user->id,
+        );
+
+        $document->items()->where('item_id', $item->id)->update([
+            'actual_quantity' => '110.0000',
+            'variance_quantity' => '10.0000',
+            'valuation_unit_cost' => '10.0000',
+            'is_included' => true,
+            'remarks' => 'Additional stock found',
+        ]);
+
+        $cancelledDocument = $this->physicalInventoryCountService->cancelCount(
+            $document->id,
+            $user->id,
+        );
+
+        $this->assertSame('CANCELLED', $cancelledDocument->status);
+        $this->assertSame($user->id, $cancelledDocument->cancelled_by);
+        $this->assertNotNull($cancelledDocument->cancelled_at);
+
+        // Preserve the original snapshot and imported count data.
+        $this->assertDatabaseHas('physical_inventory_count_items', [
+            'physical_inventory_count_id' => $document->id,
+            'item_id' => $item->id,
+            'system_quantity' => '100.0000',
+            'actual_quantity' => '110.0000',
+            'variance_quantity' => '10.0000',
+            'is_included' => true,
+        ]);
+
+        // Cancellation must release the inventory movement restriction.
+        app(InventoryService::class)->recordMovement(
+            itemId: $item->id,
+            warehouseId: $warehouse->id,
+            transactionType: 'RECEIPT',
+            direction: 'IN',
+            quantity: '5.0000',
+            referenceNumber: 'GR-PIC-CANCEL-002',
+            createdBy: $user->id,
+            unitCost: '10.0000',
+        );
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+            'quantity' => '105.0000',
+        ]);
+    }
+
+    public function test_it_cannot_cancel_a_posted_count(): void
+    {
+        $user = User::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+
+        $item = Item::factory()->create();
+
+        $purchasePriceType = PriceType::query()->firstOrCreate(
+            ['code' => 'PUR'],
+            [
+                'name' => 'Purchase Price',
+                'description' => 'Purchase price for testing.',
+                'is_active' => true,
+            ]
+        );
+
+        ItemPrice::query()->create([
+            'item_id' => $item->id,
+            'price_type_id' => $purchasePriceType->id,
+            'price' => '10.0000',
+        ]);
+
+        $document = $this->physicalInventoryCountService->createDraft(
+            $this->validDocumentData($warehouse),
+            $user->id,
+        );
+
+        $this->physicalInventoryCountService->startCount(
+            $document->id,
+            $user->id,
+        );
+
+        $this->physicalInventoryCountService->importCountRows(
+            $document->id,
+            [
+                [
+                    'item_number' => $item->item_number,
+                    'actual_count' => '0',
+                    'remarks' => '',
+                ],
+            ],
+            'pic-cancellation-test.xlsx',
+        );
+
+        $this->physicalInventoryCountService->postCount(
+            $document->id,
+            $user->id,
+        );
+
+        try {
+            $this->physicalInventoryCountService->cancelCount(
+                $document->id,
+                $user->id,
+            );
+
+            $this->fail('A posted physical inventory count should not be cancellable.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('physical_inventory_counts', [
+            'id' => $document->id,
+            'status' => 'POSTED',
+        ]);
+    }
+
+    public function test_it_cannot_cancel_an_already_cancelled_count(): void
+    {
+        $user = User::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+
+        $document = $this->physicalInventoryCountService->createDraft(
+            $this->validDocumentData($warehouse),
+            $user->id,
+        );
+
+        $this->physicalInventoryCountService->cancelCount(
+            $document->id,
+            $user->id,
+        );
+
+        try {
+            $this->physicalInventoryCountService->cancelCount(
+                $document->id,
+                $user->id,
+            );
+
+            $this->fail('An already-cancelled physical inventory count should not be cancellable again.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('status', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('physical_inventory_counts', [
+            'id' => $document->id,
+            'status' => 'CANCELLED',
+            'cancelled_by' => $user->id,
+        ]);
+    }
+
+    public function test_it_allows_a_new_count_after_previous_count_is_cancelled(): void
+    {
+        $user = User::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+
+        $firstDocument = $this->physicalInventoryCountService->createDraft(
+            $this->validDocumentData($warehouse),
+            $user->id,
+        );
+
+        $this->physicalInventoryCountService->cancelCount(
+            $firstDocument->id,
+            $user->id,
+        );
+
+        $secondDocument = $this->physicalInventoryCountService->createDraft(
+            $this->validDocumentData($warehouse),
+            $user->id,
+        );
+
+        $this->assertSame('CANCELLED', $firstDocument->fresh()->status);
+        $this->assertSame('DRAFT', $secondDocument->status);
+        $this->assertNotSame($firstDocument->id, $secondDocument->id);
+
+        $this->assertDatabaseCount('physical_inventory_counts', 2);
+    }
 }

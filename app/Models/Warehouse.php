@@ -55,4 +55,9 @@ class Warehouse extends Model
     {
         return $this->hasMany(PhysicalInventoryCount::class);
     }
+
+    public function openingInventories(): HasMany
+    {
+        return $this->hasMany(OpeningInventory::class);
+    }
 }

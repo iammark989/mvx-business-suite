@@ -1,7 +1,7 @@
 import { queryParams, type RouteQueryOptions, type RouteDefinition, type RouteFormDefinition, applyUrlDefaults } from './../../../../../wayfinder'
 /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::downloadTemplate
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:208
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:235
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/download-template'
  */
 export const downloadTemplate = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -16,7 +16,7 @@ downloadTemplate.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::downloadTemplate
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:208
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:235
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/download-template'
  */
 downloadTemplate.url = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -49,7 +49,7 @@ downloadTemplate.url = (args: { physicalInventoryCount: number | { id: number } 
 
 /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::downloadTemplate
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:208
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:235
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/download-template'
  */
 downloadTemplate.get = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'get'> => ({
@@ -58,7 +58,7 @@ downloadTemplate.get = (args: { physicalInventoryCount: number | { id: number } 
 })
 /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::downloadTemplate
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:208
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:235
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/download-template'
  */
 downloadTemplate.head = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'head'> => ({
@@ -68,7 +68,7 @@ downloadTemplate.head = (args: { physicalInventoryCount: number | { id: number }
 
     /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::downloadTemplate
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:208
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:235
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/download-template'
  */
     const downloadTemplateForm = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -78,7 +78,7 @@ downloadTemplate.head = (args: { physicalInventoryCount: number | { id: number }
 
             /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::downloadTemplate
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:208
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:235
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/download-template'
  */
         downloadTemplateForm.get = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -87,7 +87,7 @@ downloadTemplate.head = (args: { physicalInventoryCount: number | { id: number }
         })
             /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::downloadTemplate
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:208
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:235
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/download-template'
  */
         downloadTemplateForm.head = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
@@ -103,7 +103,7 @@ downloadTemplate.head = (args: { physicalInventoryCount: number | { id: number }
     downloadTemplate.form = downloadTemplateForm
 /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::importMethod
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:231
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:258
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/import'
  */
 export const importMethod = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -118,7 +118,7 @@ importMethod.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::importMethod
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:231
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:258
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/import'
  */
 importMethod.url = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -151,7 +151,7 @@ importMethod.url = (args: { physicalInventoryCount: number | { id: number } } | 
 
 /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::importMethod
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:231
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:258
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/import'
  */
 importMethod.post = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -161,7 +161,7 @@ importMethod.post = (args: { physicalInventoryCount: number | { id: number } } |
 
     /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::importMethod
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:231
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:258
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/import'
  */
     const importMethodForm = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -171,7 +171,7 @@ importMethod.post = (args: { physicalInventoryCount: number | { id: number } } |
 
             /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::importMethod
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:231
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:258
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/import'
  */
         importMethodForm.post = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -258,6 +258,85 @@ index.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
         })
     
     index.form = indexForm
+/**
+* @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::cancel
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:218
+ * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/cancel'
+ */
+export const cancel = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: cancel.url(args, options),
+    method: 'post',
+})
+
+cancel.definition = {
+    methods: ["post"],
+    url: '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/cancel',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::cancel
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:218
+ * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/cancel'
+ */
+cancel.url = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
+    if (typeof args === 'string' || typeof args === 'number') {
+        args = { physicalInventoryCount: args }
+    }
+
+            if (typeof args === 'object' && !Array.isArray(args) && 'id' in args) {
+            args = { physicalInventoryCount: args.id }
+        }
+    
+    if (Array.isArray(args)) {
+        args = {
+                    physicalInventoryCount: args[0],
+                }
+    }
+
+    args = applyUrlDefaults(args)
+
+    const parsedArgs = {
+                        physicalInventoryCount: typeof args.physicalInventoryCount === 'object'
+                ? args.physicalInventoryCount.id
+                : args.physicalInventoryCount,
+                }
+
+    return cancel.definition.url
+            .replace('{physicalInventoryCount}', parsedArgs.physicalInventoryCount.toString())
+            .replace(/\/+$/, '') + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::cancel
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:218
+ * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/cancel'
+ */
+cancel.post = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: cancel.url(args, options),
+    method: 'post',
+})
+
+    /**
+* @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::cancel
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:218
+ * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/cancel'
+ */
+    const cancelForm = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: cancel.url(args, options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::cancel
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:218
+ * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/cancel'
+ */
+        cancelForm.post = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: cancel.url(args, options),
+            method: 'post',
+        })
+    
+    cancel.form = cancelForm
 /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::create
  * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:91
@@ -495,7 +574,7 @@ show.head = (args: { physicalInventoryCount: number | { id: number } } | [physic
     show.form = showForm
 /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::start
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:174
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:185
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/start'
  */
 export const start = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -510,7 +589,7 @@ start.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::start
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:174
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:185
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/start'
  */
 start.url = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -543,7 +622,7 @@ start.url = (args: { physicalInventoryCount: number | { id: number } } | [physic
 
 /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::start
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:174
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:185
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/start'
  */
 start.post = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -553,7 +632,7 @@ start.post = (args: { physicalInventoryCount: number | { id: number } } | [physi
 
     /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::start
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:174
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:185
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/start'
  */
     const startForm = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -563,7 +642,7 @@ start.post = (args: { physicalInventoryCount: number | { id: number } } | [physi
 
             /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::start
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:174
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:185
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/start'
  */
         startForm.post = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -574,7 +653,7 @@ start.post = (args: { physicalInventoryCount: number | { id: number } } | [physi
     start.form = startForm
 /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::post
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:191
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:202
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/post'
  */
 export const post = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -589,7 +668,7 @@ post.definition = {
 
 /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::post
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:191
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:202
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/post'
  */
 post.url = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions) => {
@@ -622,7 +701,7 @@ post.url = (args: { physicalInventoryCount: number | { id: number } } | [physica
 
 /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::post
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:191
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:202
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/post'
  */
 post.post = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteDefinition<'post'> => ({
@@ -632,7 +711,7 @@ post.post = (args: { physicalInventoryCount: number | { id: number } } | [physic
 
     /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::post
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:191
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:202
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/post'
  */
     const postForm = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -642,7 +721,7 @@ post.post = (args: { physicalInventoryCount: number | { id: number } } | [physic
 
             /**
 * @see \App\Http\Controllers\Admin\PhysicalInventoryCountController::post
- * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:191
+ * @see app/Http/Controllers/Admin/PhysicalInventoryCountController.php:202
  * @route '/admin/inventory/physical-inventory-counts/{physicalInventoryCount}/post'
  */
         postForm.post = (args: { physicalInventoryCount: number | { id: number } } | [physicalInventoryCount: number | { id: number } ] | number | { id: number }, options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
@@ -651,6 +730,6 @@ post.post = (args: { physicalInventoryCount: number | { id: number } } | [physic
         })
     
     post.form = postForm
-const PhysicalInventoryCountController = { downloadTemplate, importMethod, index, create, store, show, start, post, import: importMethod }
+const PhysicalInventoryCountController = { downloadTemplate, importMethod, index, cancel, create, store, show, start, post, import: importMethod }
 
 export default PhysicalInventoryCountController

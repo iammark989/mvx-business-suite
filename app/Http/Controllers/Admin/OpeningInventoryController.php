@@ -193,4 +193,13 @@ class OpeningInventoryController extends Controller
                 'selling_uom_id',
             ]);
     }
+
+    public function import(OpeningInventoryService $openingInventoryService)
+    {
+        Gate::authorize('opening-inventories.create');
+
+        return Inertia::render('admin/inventory/opening-inventories/import', [
+            'warehouses' => $openingInventoryService->availableWarehouses(),
+        ]);
+    }
 }

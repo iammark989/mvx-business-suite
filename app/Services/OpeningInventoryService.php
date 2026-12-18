@@ -257,6 +257,165 @@ class OpeningInventoryService
         return $validated;
     }
 
+
+    /**
+     * Import opening inventory rows and create a draft document.
+     */
+    public function importDraft(
+        int $warehouseId,
+        array $rows,
+        string $transactionDate,
+        int $createdBy,
+        ?string $remarks = null,
+    ): OpeningInventory {
+        $errors = [];
+        $preparedItems = [];
+        $seenItemNumbers = [];
+
+        $warehouse = Warehouse::query()
+            ->where('is_active', true)
+            ->find($warehouseId);
+
+        if (! $warehouse) {
+            throw ValidationException::withMessages([
+                'warehouse_id' => 'The selected warehouse is not active or does not exist.',
+            ]);
+        }
+
+        $existingPostedOpening = OpeningInventory::query()
+            ->where('warehouse_id', $warehouseId)
+            ->where('status', 'POSTED')
+            ->exists();
+
+        if ($existingPostedOpening) {
+            throw ValidationException::withMessages([
+                'warehouse_id' => 'Opening inventory has already been posted for this warehouse.',
+            ]);
+        }
+
+        $items = Item::query()
+            ->where('is_active', true)
+            ->get()
+            ->keyBy('item_number');
+
+        foreach ($rows as $index => $row) {
+            $rowNumber = $index + 2;
+
+            $itemNumber = trim((string) ($row['item_number'] ?? ''));
+            $quantity = trim((string) ($row['opening_quantity'] ?? ''));
+            $unitCost = trim((string) ($row['unit_cost'] ?? ''));
+            $rowRemarks = trim((string) ($row['remarks'] ?? ''));
+
+            $hasData = collect($row)->contains(
+                fn ($value) => $value !== null && trim((string) $value) !== '',
+            );
+
+            if (! $hasData) {
+                continue;
+            }
+
+            if ($itemNumber === '') {
+                $errors[] = "Row {$rowNumber}: item_number is required.";
+                continue;
+            }
+
+            if (isset($seenItemNumbers[$itemNumber])) {
+                $errors[] = "Row {$rowNumber}: item number {$itemNumber} is duplicated.";
+                continue;
+            }
+
+            $seenItemNumbers[$itemNumber] = true;
+
+            $item = $items->get($itemNumber);
+
+            if (! $item) {
+                $errors[] = "Row {$rowNumber}: item number {$itemNumber} does not exist or is inactive.";
+                continue;
+            }
+
+            if ($quantity === '' || ! preg_match('/^\d{1,11}(\.\d{1,4})?$/', $quantity)) {
+                $errors[] = "Row {$rowNumber}: opening_quantity must be a valid non-negative number with up to 4 decimal places.";
+                continue;
+            }
+
+            if ((float) $quantity < 0) {
+                $errors[] = "Row {$rowNumber}: opening_quantity cannot be negative.";
+                continue;
+            }
+
+            if ((float) $quantity === 0.0) {
+                continue;
+            }
+
+            if ($unitCost === '' || ! preg_match('/^\d{1,11}(\.\d{1,4})?$/', $unitCost) || (float) $unitCost <= 0) {
+                $errors[] = "Row {$rowNumber}: unit_cost must be greater than zero for positive opening quantities.";
+                continue;
+            }
+
+            $preparedItems[] = [
+                'item_id' => $item->id,
+                'quantity' => $quantity,
+                'unit_cost' => $unitCost,
+                'remarks' => $rowRemarks,
+            ];
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages([
+                'import' => implode("\n", $errors),
+            ]);
+        }
+
+        if ($preparedItems === []) {
+            throw ValidationException::withMessages([
+                'import' => 'The spreadsheet contains no items with a positive opening quantity.',
+            ]);
+        }
+
+        return DB::transaction(function () use (
+            $warehouseId,
+            $preparedItems,
+            $transactionDate,
+            $createdBy,
+            $remarks,
+        ) {
+            Warehouse::query()
+                ->lockForUpdate()
+                ->findOrFail($warehouseId);
+
+            $existingPostedOpening = OpeningInventory::query()
+                ->where('warehouse_id', $warehouseId)
+                ->where('status', 'POSTED')
+                ->exists();
+
+            if ($existingPostedOpening) {
+                throw ValidationException::withMessages([
+                    'warehouse_id' => 'Opening inventory has already been posted for this warehouse.',
+                ]);
+            }
+
+            $openingInventory = OpeningInventory::query()->create([
+                'opening_number' => $this->generateOpeningNumber(),
+                'warehouse_id' => $warehouseId,
+                'status' => 'DRAFT',
+                'transaction_date' => $transactionDate,
+                'remarks' => $remarks,
+                'created_by' => $createdBy,
+            ]);
+
+            foreach ($preparedItems as $item) {
+                $openingInventory->items()->create([
+                    'item_id' => $item['item_id'],
+                    'quantity' => $item['quantity'],
+                    'unit_cost' => $item['unit_cost'],
+                ]);
+            }
+
+            return $openingInventory->load('items.item');
+        }, 3);
+    }
+
+
     /**
      * Generate a unique, human-readable opening inventory number.
      */

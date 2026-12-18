@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Item;
 use App\Models\OpeningInventory;
 use App\Models\Warehouse;
+use App\Imports\OpeningInventoryImport;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\OpeningInventoryTemplateExport;
 use App\Services\OpeningInventoryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -194,6 +197,52 @@ class OpeningInventoryController extends Controller
             ]);
     }
 
+    public function uploadImport(
+        Request $request,
+        OpeningInventoryService $openingInventoryService
+    ) {
+        Gate::authorize('opening-inventories.create');
+
+        $validated = $request->validate([
+            'warehouse_id' => [
+                'required',
+                'integer',
+                'exists:warehouses,id',
+            ],
+            'transaction_date' => [
+                'required',
+                'date',
+            ],
+            'remarks' => [
+                'nullable',
+                'string',
+                'max:5000',
+            ],
+            'file' => [
+                'required',
+                'file',
+                'mimes:xlsx,xls,csv',
+                'max:10240',
+            ],
+        ]);
+
+        $import = new OpeningInventoryImport();
+
+        Excel::import($import, $validated['file']);
+
+        $openingInventory = $openingInventoryService->importDraft(
+            warehouseId: (int) $validated['warehouse_id'],
+            rows: $import->rows->toArray(),
+            transactionDate: $validated['transaction_date'],
+            createdBy: (int) $request->user()->id,
+            remarks: $validated['remarks'] ?? null,
+        );
+
+        return redirect()
+            ->route('opening-inventories.show', $openingInventory)
+            ->with('success', 'Opening inventory spreadsheet imported successfully. Please review the draft before posting.');
+    }
+
     public function import(OpeningInventoryService $openingInventoryService)
     {
         Gate::authorize('opening-inventories.create');
@@ -201,5 +250,40 @@ class OpeningInventoryController extends Controller
         return Inertia::render('admin/inventory/opening-inventories/import', [
             'warehouses' => $openingInventoryService->availableWarehouses(),
         ]);
+    }
+
+    public function downloadImportTemplate(
+        Request $request,
+        OpeningInventoryService $openingInventoryService
+    ) {
+        Gate::authorize('opening-inventories.create');
+
+        $validated = $request->validate([
+            'warehouse_id' => [
+                'required',
+                'integer',
+                'exists:warehouses,id',
+            ],
+        ]);
+
+        $warehouse = $openingInventoryService
+            ->availableWarehouses()
+            ->firstWhere('id', (int) $validated['warehouse_id']);
+
+        if (! $warehouse) {
+            return redirect()
+                ->back()
+                ->withErrors([
+                    'warehouse_id' => 'This warehouse is not available for opening inventory.',
+                ]);
+        }
+
+        $filename = 'opening-inventory-' .
+            strtolower($warehouse->code) . '-template.xlsx';
+
+        return Excel::download(
+            new OpeningInventoryTemplateExport($warehouse->id),
+            $filename,
+        );
     }
 }

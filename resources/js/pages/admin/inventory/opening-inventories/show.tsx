@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useConfirmation } from '@/contexts/ConfirmationContext';
 
 type Warehouse = {
     id: number;
@@ -52,10 +53,13 @@ type PageProps = {
 export default function Show({ openingInventory }: PageProps) {
     const isDraft = openingInventory.status === 'DRAFT';
 
-    const { auth } = usePage<{
+    const { confirm } = useConfirmation();
+
+    const { auth, errors } = usePage<{
         auth: {
             permissions: string[];
         };
+        errors: Record<string, string>;
     }>().props;
 
     const canManageOpeningInventory =
@@ -76,10 +80,14 @@ export default function Show({ openingInventory }: PageProps) {
         return new Date(date).toLocaleString();
     }
 
-    function handlePost() {
-        const confirmed = window.confirm(
-            `Are you sure you want to post opening inventory ${openingInventory.opening_number}?\n\nThis will update stock balances and create inventory transactions. This action cannot be undone.`,
-        );
+    async function handlePost() {
+        const confirmed = await confirm({
+            title: 'Post Opening Inventory?',
+            message: `Are you sure you want to post opening inventory ${openingInventory.opening_number}?\n\nThis will update stock balances and create inventory transactions. This action cannot be undone.`,
+            confirmLabel: 'Post Opening Inventory',
+            cancelLabel: 'Cancel',
+            variant: 'destructive',
+        });
 
         if (!confirmed) {
             return;
@@ -129,7 +137,7 @@ export default function Show({ openingInventory }: PageProps) {
                         <button
                             type="button"
                             onClick={handlePost}
-                            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+                            className="cursor-pointer inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
                         >
                             Post Opening Inventory
                         </button>
@@ -137,6 +145,25 @@ export default function Show({ openingInventory }: PageProps) {
                 )}
                     </div>
                 </div>
+
+                {Object.keys(errors).length > 0 && (
+                    <div className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950/30">
+                        <p className="text-sm font-semibold text-red-800 dark:text-red-300">
+                            Unable to process Opening Inventory
+                        </p>
+
+                        <div className="mt-2 space-y-1">
+                            {Object.values(errors).map((error, index) => (
+                                <p
+                                    key={index}
+                                    className="text-sm text-red-700 dark:text-red-400"
+                                >
+                                    {error}
+                                </p>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 {/* Document Summary */}
                 <div className="rounded-xl border bg-card p-5">

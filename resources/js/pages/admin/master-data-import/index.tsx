@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { FolderTree, Tag, Truck, Package } from 'lucide-react';
+import { FolderTree, Tag, Truck, Package, Warehouse, Boxes } from 'lucide-react';
 
 const importModules = [
     {
@@ -30,6 +30,14 @@ const importModules = [
         icon: Package,
         status: 'Available',
     },
+    {
+        title: 'Opening Inventory',
+        description:
+            'Import initial opening stock quantities and unit costs for each warehouse.',
+        href: '/admin/inventory/opening-inventories/import',
+        icon: Warehouse,
+        status: 'Available',
+    },
 ];
 
 export default function MasterDataImport() {
@@ -53,21 +61,24 @@ export default function MasterDataImport() {
                     <h2 className="font-semibold">Recommended Import Sequence</h2>
 
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Import categories, brands, and suppliers first. Then
-                        import items that reference these records.
+                        Import categories, brands, and suppliers first. Then import items
+                        that reference these records. Once item master data is ready,
+                        import the initial opening stock for each warehouse.
                     </p>
 
                     <p className="mt-3 text-sm font-medium">
-                        Categories → Brands → Suppliers → Items
+                        Categories → Brands → Suppliers → Items → Opening Inventory
                     </p>
 
                     <p className="mt-2 text-sm text-muted-foreground">
-                        Opening stock is managed separately through Opening
-                        Inventory after item master data is ready.
+                        Opening Inventory is strictly for initial system setup. Each
+                        warehouse can have only one posted Opening Inventory document.
+                        After posting, use the regular inventory workflows for subsequent
+                        stock movements.
                     </p>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     {importModules.map((module) => {
                         const Icon = module.icon;
                         const isAvailable = module.status === 'Available';

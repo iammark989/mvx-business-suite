@@ -201,7 +201,7 @@ class OpeningInventoryController extends Controller
         Request $request,
         OpeningInventoryService $openingInventoryService
     ) {
-        Gate::authorize('opening-inventories.create');
+        Gate::authorize('opening-inventories.import');
 
         $validated = $request->validate([
             'warehouse_id' => [
@@ -245,7 +245,7 @@ class OpeningInventoryController extends Controller
 
     public function import(OpeningInventoryService $openingInventoryService)
     {
-        Gate::authorize('opening-inventories.create');
+        Gate::authorize('opening-inventories.import');
 
         return Inertia::render('admin/inventory/opening-inventories/import', [
             'warehouses' => $openingInventoryService->availableWarehouses(),
@@ -256,7 +256,7 @@ class OpeningInventoryController extends Controller
         Request $request,
         OpeningInventoryService $openingInventoryService
     ) {
-        Gate::authorize('opening-inventories.create');
+        Gate::authorize('opening-inventories.import');
 
         $validated = $request->validate([
             'warehouse_id' => [

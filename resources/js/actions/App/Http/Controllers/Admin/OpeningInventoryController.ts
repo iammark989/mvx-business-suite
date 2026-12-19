@@ -211,6 +211,217 @@ store.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
     
     store.form = storeForm
 /**
+* @see \App\Http\Controllers\Admin\OpeningInventoryController::importMethod
+ * @see app/Http/Controllers/Admin/OpeningInventoryController.php:246
+ * @route '/admin/inventory/opening-inventories/import'
+ */
+export const importMethod = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: importMethod.url(options),
+    method: 'get',
+})
+
+importMethod.definition = {
+    methods: ["get","head"],
+    url: '/admin/inventory/opening-inventories/import',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\Admin\OpeningInventoryController::importMethod
+ * @see app/Http/Controllers/Admin/OpeningInventoryController.php:246
+ * @route '/admin/inventory/opening-inventories/import'
+ */
+importMethod.url = (options?: RouteQueryOptions) => {
+    return importMethod.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Admin\OpeningInventoryController::importMethod
+ * @see app/Http/Controllers/Admin/OpeningInventoryController.php:246
+ * @route '/admin/inventory/opening-inventories/import'
+ */
+importMethod.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: importMethod.url(options),
+    method: 'get',
+})
+/**
+* @see \App\Http\Controllers\Admin\OpeningInventoryController::importMethod
+ * @see app/Http/Controllers/Admin/OpeningInventoryController.php:246
+ * @route '/admin/inventory/opening-inventories/import'
+ */
+importMethod.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: importMethod.url(options),
+    method: 'head',
+})
+
+    /**
+* @see \App\Http\Controllers\Admin\OpeningInventoryController::importMethod
+ * @see app/Http/Controllers/Admin/OpeningInventoryController.php:246
+ * @route '/admin/inventory/opening-inventories/import'
+ */
+    const importMethodForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: importMethod.url(options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Admin\OpeningInventoryController::importMethod
+ * @see app/Http/Controllers/Admin/OpeningInventoryController.php:246
+ * @route '/admin/inventory/opening-inventories/import'
+ */
+        importMethodForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: importMethod.url(options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Admin\OpeningInventoryController::importMethod
+ * @see app/Http/Controllers/Admin/OpeningInventoryController.php:246
+ * @route '/admin/inventory/opening-inventories/import'
+ */
+        importMethodForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: importMethod.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    importMethod.form = importMethodForm
+/**
+* @see \App\Http\Controllers\Admin\OpeningInventoryController::downloadImportTemplate
+ * @see app/Http/Controllers/Admin/OpeningInventoryController.php:255
+ * @route '/admin/inventory/opening-inventories/import-template'
+ */
+export const downloadImportTemplate = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: downloadImportTemplate.url(options),
+    method: 'get',
+})
+
+downloadImportTemplate.definition = {
+    methods: ["get","head"],
+    url: '/admin/inventory/opening-inventories/import-template',
+} satisfies RouteDefinition<["get","head"]>
+
+/**
+* @see \App\Http\Controllers\Admin\OpeningInventoryController::downloadImportTemplate
+ * @see app/Http/Controllers/Admin/OpeningInventoryController.php:255
+ * @route '/admin/inventory/opening-inventories/import-template'
+ */
+downloadImportTemplate.url = (options?: RouteQueryOptions) => {
+    return downloadImportTemplate.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Admin\OpeningInventoryController::downloadImportTemplate
+ * @see app/Http/Controllers/Admin/OpeningInventoryController.php:255
+ * @route '/admin/inventory/opening-inventories/import-template'
+ */
+downloadImportTemplate.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
+    url: downloadImportTemplate.url(options),
+    method: 'get',
+})
+/**
+* @see \App\Http\Controllers\Admin\OpeningInventoryController::downloadImportTemplate
+ * @see app/Http/Controllers/Admin/OpeningInventoryController.php:255
+ * @route '/admin/inventory/opening-inventories/import-template'
+ */
+downloadImportTemplate.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
+    url: downloadImportTemplate.url(options),
+    method: 'head',
+})
+
+    /**
+* @see \App\Http\Controllers\Admin\OpeningInventoryController::downloadImportTemplate
+ * @see app/Http/Controllers/Admin/OpeningInventoryController.php:255
+ * @route '/admin/inventory/opening-inventories/import-template'
+ */
+    const downloadImportTemplateForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+        action: downloadImportTemplate.url(options),
+        method: 'get',
+    })
+
+            /**
+* @see \App\Http\Controllers\Admin\OpeningInventoryController::downloadImportTemplate
+ * @see app/Http/Controllers/Admin/OpeningInventoryController.php:255
+ * @route '/admin/inventory/opening-inventories/import-template'
+ */
+        downloadImportTemplateForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: downloadImportTemplate.url(options),
+            method: 'get',
+        })
+            /**
+* @see \App\Http\Controllers\Admin\OpeningInventoryController::downloadImportTemplate
+ * @see app/Http/Controllers/Admin/OpeningInventoryController.php:255
+ * @route '/admin/inventory/opening-inventories/import-template'
+ */
+        downloadImportTemplateForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
+            action: downloadImportTemplate.url({
+                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
+                            _method: 'HEAD',
+                            ...(options?.query ?? options?.mergeQuery ?? {}),
+                        }
+                    }),
+            method: 'get',
+        })
+    
+    downloadImportTemplate.form = downloadImportTemplateForm
+/**
+* @see \App\Http\Controllers\Admin\OpeningInventoryController::uploadImport
+ * @see app/Http/Controllers/Admin/OpeningInventoryController.php:200
+ * @route '/admin/inventory/opening-inventories/import'
+ */
+export const uploadImport = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: uploadImport.url(options),
+    method: 'post',
+})
+
+uploadImport.definition = {
+    methods: ["post"],
+    url: '/admin/inventory/opening-inventories/import',
+} satisfies RouteDefinition<["post"]>
+
+/**
+* @see \App\Http\Controllers\Admin\OpeningInventoryController::uploadImport
+ * @see app/Http/Controllers/Admin/OpeningInventoryController.php:200
+ * @route '/admin/inventory/opening-inventories/import'
+ */
+uploadImport.url = (options?: RouteQueryOptions) => {
+    return uploadImport.definition.url + queryParams(options)
+}
+
+/**
+* @see \App\Http\Controllers\Admin\OpeningInventoryController::uploadImport
+ * @see app/Http/Controllers/Admin/OpeningInventoryController.php:200
+ * @route '/admin/inventory/opening-inventories/import'
+ */
+uploadImport.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
+    url: uploadImport.url(options),
+    method: 'post',
+})
+
+    /**
+* @see \App\Http\Controllers\Admin\OpeningInventoryController::uploadImport
+ * @see app/Http/Controllers/Admin/OpeningInventoryController.php:200
+ * @route '/admin/inventory/opening-inventories/import'
+ */
+    const uploadImportForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+        action: uploadImport.url(options),
+        method: 'post',
+    })
+
+            /**
+* @see \App\Http\Controllers\Admin\OpeningInventoryController::uploadImport
+ * @see app/Http/Controllers/Admin/OpeningInventoryController.php:200
+ * @route '/admin/inventory/opening-inventories/import'
+ */
+        uploadImportForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
+            action: uploadImport.url(options),
+            method: 'post',
+        })
+    
+    uploadImport.form = uploadImportForm
+/**
 * @see \App\Http\Controllers\Admin\OpeningInventoryController::show
  * @see app/Http/Controllers/Admin/OpeningInventoryController.php:107
  * @route '/admin/inventory/opening-inventories/{openingInventory}'
@@ -582,217 +793,6 @@ post.post = (args: { openingInventory: number | { id: number } } | [openingInven
         })
     
     post.form = postForm
-/**
-* @see \App\Http\Controllers\Admin\OpeningInventoryController::importMethod
- * @see app/Http/Controllers/Admin/OpeningInventoryController.php:246
- * @route '/admin/admin/inventory/opening-inventories/import'
- */
-export const importMethod = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
-    url: importMethod.url(options),
-    method: 'get',
-})
-
-importMethod.definition = {
-    methods: ["get","head"],
-    url: '/admin/admin/inventory/opening-inventories/import',
-} satisfies RouteDefinition<["get","head"]>
-
-/**
-* @see \App\Http\Controllers\Admin\OpeningInventoryController::importMethod
- * @see app/Http/Controllers/Admin/OpeningInventoryController.php:246
- * @route '/admin/admin/inventory/opening-inventories/import'
- */
-importMethod.url = (options?: RouteQueryOptions) => {
-    return importMethod.definition.url + queryParams(options)
-}
-
-/**
-* @see \App\Http\Controllers\Admin\OpeningInventoryController::importMethod
- * @see app/Http/Controllers/Admin/OpeningInventoryController.php:246
- * @route '/admin/admin/inventory/opening-inventories/import'
- */
-importMethod.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
-    url: importMethod.url(options),
-    method: 'get',
-})
-/**
-* @see \App\Http\Controllers\Admin\OpeningInventoryController::importMethod
- * @see app/Http/Controllers/Admin/OpeningInventoryController.php:246
- * @route '/admin/admin/inventory/opening-inventories/import'
- */
-importMethod.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
-    url: importMethod.url(options),
-    method: 'head',
-})
-
-    /**
-* @see \App\Http\Controllers\Admin\OpeningInventoryController::importMethod
- * @see app/Http/Controllers/Admin/OpeningInventoryController.php:246
- * @route '/admin/admin/inventory/opening-inventories/import'
- */
-    const importMethodForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-        action: importMethod.url(options),
-        method: 'get',
-    })
-
-            /**
-* @see \App\Http\Controllers\Admin\OpeningInventoryController::importMethod
- * @see app/Http/Controllers/Admin/OpeningInventoryController.php:246
- * @route '/admin/admin/inventory/opening-inventories/import'
- */
-        importMethodForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: importMethod.url(options),
-            method: 'get',
-        })
-            /**
-* @see \App\Http\Controllers\Admin\OpeningInventoryController::importMethod
- * @see app/Http/Controllers/Admin/OpeningInventoryController.php:246
- * @route '/admin/admin/inventory/opening-inventories/import'
- */
-        importMethodForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: importMethod.url({
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'HEAD',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'get',
-        })
-    
-    importMethod.form = importMethodForm
-/**
-* @see \App\Http\Controllers\Admin\OpeningInventoryController::downloadImportTemplate
- * @see app/Http/Controllers/Admin/OpeningInventoryController.php:255
- * @route '/admin/admin/inventory/opening-inventories/import-template'
- */
-export const downloadImportTemplate = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
-    url: downloadImportTemplate.url(options),
-    method: 'get',
-})
-
-downloadImportTemplate.definition = {
-    methods: ["get","head"],
-    url: '/admin/admin/inventory/opening-inventories/import-template',
-} satisfies RouteDefinition<["get","head"]>
-
-/**
-* @see \App\Http\Controllers\Admin\OpeningInventoryController::downloadImportTemplate
- * @see app/Http/Controllers/Admin/OpeningInventoryController.php:255
- * @route '/admin/admin/inventory/opening-inventories/import-template'
- */
-downloadImportTemplate.url = (options?: RouteQueryOptions) => {
-    return downloadImportTemplate.definition.url + queryParams(options)
-}
-
-/**
-* @see \App\Http\Controllers\Admin\OpeningInventoryController::downloadImportTemplate
- * @see app/Http/Controllers/Admin/OpeningInventoryController.php:255
- * @route '/admin/admin/inventory/opening-inventories/import-template'
- */
-downloadImportTemplate.get = (options?: RouteQueryOptions): RouteDefinition<'get'> => ({
-    url: downloadImportTemplate.url(options),
-    method: 'get',
-})
-/**
-* @see \App\Http\Controllers\Admin\OpeningInventoryController::downloadImportTemplate
- * @see app/Http/Controllers/Admin/OpeningInventoryController.php:255
- * @route '/admin/admin/inventory/opening-inventories/import-template'
- */
-downloadImportTemplate.head = (options?: RouteQueryOptions): RouteDefinition<'head'> => ({
-    url: downloadImportTemplate.url(options),
-    method: 'head',
-})
-
-    /**
-* @see \App\Http\Controllers\Admin\OpeningInventoryController::downloadImportTemplate
- * @see app/Http/Controllers/Admin/OpeningInventoryController.php:255
- * @route '/admin/admin/inventory/opening-inventories/import-template'
- */
-    const downloadImportTemplateForm = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-        action: downloadImportTemplate.url(options),
-        method: 'get',
-    })
-
-            /**
-* @see \App\Http\Controllers\Admin\OpeningInventoryController::downloadImportTemplate
- * @see app/Http/Controllers/Admin/OpeningInventoryController.php:255
- * @route '/admin/admin/inventory/opening-inventories/import-template'
- */
-        downloadImportTemplateForm.get = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: downloadImportTemplate.url(options),
-            method: 'get',
-        })
-            /**
-* @see \App\Http\Controllers\Admin\OpeningInventoryController::downloadImportTemplate
- * @see app/Http/Controllers/Admin/OpeningInventoryController.php:255
- * @route '/admin/admin/inventory/opening-inventories/import-template'
- */
-        downloadImportTemplateForm.head = (options?: RouteQueryOptions): RouteFormDefinition<'get'> => ({
-            action: downloadImportTemplate.url({
-                        [options?.mergeQuery ? 'mergeQuery' : 'query']: {
-                            _method: 'HEAD',
-                            ...(options?.query ?? options?.mergeQuery ?? {}),
-                        }
-                    }),
-            method: 'get',
-        })
-    
-    downloadImportTemplate.form = downloadImportTemplateForm
-/**
-* @see \App\Http\Controllers\Admin\OpeningInventoryController::uploadImport
- * @see app/Http/Controllers/Admin/OpeningInventoryController.php:200
- * @route '/admin/admin/inventory/opening-inventories/import'
- */
-export const uploadImport = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
-    url: uploadImport.url(options),
-    method: 'post',
-})
-
-uploadImport.definition = {
-    methods: ["post"],
-    url: '/admin/admin/inventory/opening-inventories/import',
-} satisfies RouteDefinition<["post"]>
-
-/**
-* @see \App\Http\Controllers\Admin\OpeningInventoryController::uploadImport
- * @see app/Http/Controllers/Admin/OpeningInventoryController.php:200
- * @route '/admin/admin/inventory/opening-inventories/import'
- */
-uploadImport.url = (options?: RouteQueryOptions) => {
-    return uploadImport.definition.url + queryParams(options)
-}
-
-/**
-* @see \App\Http\Controllers\Admin\OpeningInventoryController::uploadImport
- * @see app/Http/Controllers/Admin/OpeningInventoryController.php:200
- * @route '/admin/admin/inventory/opening-inventories/import'
- */
-uploadImport.post = (options?: RouteQueryOptions): RouteDefinition<'post'> => ({
-    url: uploadImport.url(options),
-    method: 'post',
-})
-
-    /**
-* @see \App\Http\Controllers\Admin\OpeningInventoryController::uploadImport
- * @see app/Http/Controllers/Admin/OpeningInventoryController.php:200
- * @route '/admin/admin/inventory/opening-inventories/import'
- */
-    const uploadImportForm = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-        action: uploadImport.url(options),
-        method: 'post',
-    })
-
-            /**
-* @see \App\Http\Controllers\Admin\OpeningInventoryController::uploadImport
- * @see app/Http/Controllers/Admin/OpeningInventoryController.php:200
- * @route '/admin/admin/inventory/opening-inventories/import'
- */
-        uploadImportForm.post = (options?: RouteQueryOptions): RouteFormDefinition<'post'> => ({
-            action: uploadImport.url(options),
-            method: 'post',
-        })
-    
-    uploadImport.form = uploadImportForm
-const OpeningInventoryController = { index, create, store, show, edit, update, post, importMethod, downloadImportTemplate, uploadImport, import: importMethod }
+const OpeningInventoryController = { index, create, store, importMethod, downloadImportTemplate, uploadImport, show, edit, update, post, import: importMethod }
 
 export default OpeningInventoryController

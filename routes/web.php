@@ -328,6 +328,26 @@ Route::middleware(['auth', 'verified'])
             ])
                 ->middleware('can:opening-inventories.create')
                 ->name('opening-inventories.store');
+                
+            // Opening Inventory Import
+            Route::get(
+                '/inventory/opening-inventories/import',
+                [OpeningInventoryController::class, 'import']
+            )->middleware('can:opening-inventories.import')
+                ->name('opening-inventories.import');
+
+            Route::get(
+                '/inventory/opening-inventories/import-template',
+                [OpeningInventoryController::class, 'downloadImportTemplate']
+            )->middleware('can:opening-inventories.import')
+                ->name('opening-inventories.import-template');
+
+            Route::post(
+                '/inventory/opening-inventories/import',
+                [OpeningInventoryController::class, 'uploadImport']
+            )->middleware('can:opening-inventories.import')
+                ->name('opening-inventories.upload-import');   
+
 
             Route::get('/inventory/opening-inventories/{openingInventory}', [
                 OpeningInventoryController::class,
@@ -357,20 +377,6 @@ Route::middleware(['auth', 'verified'])
                 ->middleware('can:opening-inventories.create')
                 ->name('opening-inventories.post');
 
-            Route::get('/admin/inventory/opening-inventories/import',
-                [OpeningInventoryController::class, 'import']
-                )->middleware('can:opening-inventories.create')
-                ->name('opening-inventories.import');    
-
-            Route::get('/admin/inventory/opening-inventories/import-template',
-                [OpeningInventoryController::class, 'downloadImportTemplate']
-                )->middleware('can:opening-inventories.create')
-                ->name('opening-inventories.import-template');
-                
-            Route::post('/admin/inventory/opening-inventories/import',
-                [OpeningInventoryController::class, 'uploadImport']
-                )->middleware('can:opening-inventories.create')
-                ->name('opening-inventories.upload-import');    
 
             // Physical Inventory Count Management
             Route::get(

@@ -128,6 +128,7 @@ class PermissionSeeder extends Seeder
             // Opening Inventory
             'opening-inventories.view',
             'opening-inventories.create',
+            'opening-inventories.import',
 
             // Physical Inventory Counts
             'physical-inventory-counts.view',
@@ -280,6 +281,7 @@ class PermissionSeeder extends Seeder
                 // Opening Inventory
                 'opening-inventories.view',
                 'opening-inventories.create',
+                'opening-inventories.import',
 
                 // Physical Inventory Counts
                 'physical-inventory-counts.view',

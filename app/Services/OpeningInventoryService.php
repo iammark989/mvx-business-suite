@@ -124,6 +124,17 @@ class OpeningInventoryService
                 ->lockForUpdate()
                 ->findOrFail($openingInventory->warehouse_id);
 
+            $activePhysicalInventoryCount = \App\Models\PhysicalInventoryCount::query()
+                ->where('warehouse_id', $openingInventory->warehouse_id)
+                ->where('status', 'IN_PROGRESS')
+                ->exists();
+
+            if ($activePhysicalInventoryCount) {
+                throw ValidationException::withMessages([
+                    'warehouse_id' => 'Opening inventory cannot be posted because this warehouse has a physical inventory count currently in progress. Please complete or cancel the physical inventory count first.',
+                ]);
+            }    
+
             $existingPostedOpening = OpeningInventory::query()
                     ->where('warehouse_id', $openingInventory->warehouse_id)
                     ->where('status', 'POSTED')

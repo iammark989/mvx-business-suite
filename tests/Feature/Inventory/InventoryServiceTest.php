@@ -8,8 +8,8 @@ use App\Models\Item;
 use App\Models\Warehouse;
 use App\Services\InventoryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
 use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
 
 class InventoryServiceTest extends TestCase
 {
@@ -45,7 +45,6 @@ class InventoryServiceTest extends TestCase
         $this->assertDatabaseCount('inventory_transactions', 1);
     }
 
-
     public function test_it_records_an_outbound_inventory_movement(): void
     {
         $item = Item::factory()->create();
@@ -63,14 +62,14 @@ class InventoryServiceTest extends TestCase
             unitCost: '10.0000',
         );
 
-        // Deduct 2.5 units from inventory.
+        // Deduct 2.5 units through a regular outbound movement.
         $transaction = $inventoryService->recordMovement(
             itemId: $item->id,
             warehouseId: $warehouse->id,
-            transactionType: 'SALE',
+            transactionType: 'TRANSFER_OUT',
             direction: 'OUT',
             quantity: '2.5000',
-            remarks: 'Inventory sale',
+            remarks: 'Inventory transfer',
         );
 
         $stock = InventoryStock::query()
@@ -80,7 +79,7 @@ class InventoryServiceTest extends TestCase
 
         $this->assertSame('7.5000', $stock->quantity);
 
-        $this->assertSame('SALE', $transaction->transaction_type);
+        $this->assertSame('TRANSFER_OUT', $transaction->transaction_type);
         $this->assertSame('0.0000', $transaction->quantity_in);
         $this->assertSame('2.5000', $transaction->quantity_out);
         $this->assertSame('7.5000', $transaction->balance_after);
@@ -88,6 +87,32 @@ class InventoryServiceTest extends TestCase
         $this->assertDatabaseCount('inventory_transactions', 2);
     }
 
+    public function test_it_rejects_generic_sale_inventory_movements(): void
+    {
+        $item = Item::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+
+        try {
+            app(InventoryService::class)->recordMovement(
+                itemId: $item->id,
+                warehouseId: $warehouse->id,
+                transactionType: 'SALE',
+                direction: 'OUT',
+                quantity: '2.5000',
+            );
+
+            $this->fail('Expected a sales movement validation exception.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey(
+                'transaction_type',
+                $exception->errors()
+            );
+        }
+
+        // A rejected sale movement must not create or modify inventory.
+        $this->assertDatabaseCount('inventory_stocks', 0);
+        $this->assertDatabaseCount('inventory_transactions', 0);
+    }
 
     public function test_it_prevents_outbound_movement_when_stock_is_insufficient(): void
     {
@@ -111,7 +136,7 @@ class InventoryServiceTest extends TestCase
             $inventoryService->recordMovement(
                 itemId: $item->id,
                 warehouseId: $warehouse->id,
-                transactionType: 'SALE',
+                transactionType: 'TRANSFER_OUT',
                 direction: 'OUT',
                 quantity: '8.0000',
             );
@@ -135,7 +160,6 @@ class InventoryServiceTest extends TestCase
         // Only the opening transaction should exist.
         $this->assertDatabaseCount('inventory_transactions', 1);
     }
-
 
     public function test_it_rejects_a_movement_with_an_incorrect_direction(): void
     {
@@ -163,7 +187,6 @@ class InventoryServiceTest extends TestCase
         $this->assertDatabaseCount('inventory_transactions', 0);
     }
 
-
     public function test_it_rejects_an_invalid_transaction_type(): void
     {
         $item = Item::factory()->create();
@@ -189,7 +212,6 @@ class InventoryServiceTest extends TestCase
         $this->assertDatabaseCount('inventory_stocks', 0);
         $this->assertDatabaseCount('inventory_transactions', 0);
     }
-
 
     public function test_it_rejects_a_zero_quantity_movement(): void
     {
@@ -217,7 +239,6 @@ class InventoryServiceTest extends TestCase
         $this->assertDatabaseCount('inventory_transactions', 0);
     }
 
-
     public function test_it_rejects_a_negative_quantity_movement(): void
     {
         $item = Item::factory()->create();
@@ -243,7 +264,6 @@ class InventoryServiceTest extends TestCase
         $this->assertDatabaseCount('inventory_stocks', 0);
         $this->assertDatabaseCount('inventory_transactions', 0);
     }
-
 
     public function test_it_rejects_quantities_with_more_than_four_decimal_places(): void
     {
@@ -271,7 +291,6 @@ class InventoryServiceTest extends TestCase
         $this->assertDatabaseCount('inventory_transactions', 0);
     }
 
-
     public function test_it_accepts_quantities_with_four_decimal_places(): void
     {
         $item = Item::factory()->create();
@@ -297,7 +316,4 @@ class InventoryServiceTest extends TestCase
 
         $this->assertDatabaseCount('inventory_transactions', 1);
     }
-
-
-
 }

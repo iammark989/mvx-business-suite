@@ -124,6 +124,7 @@ class PermissionSeeder extends Seeder
             'inventory.adjust',
             'inventory.transfer',
             'inventory.reorder-level.update',
+            'inventory.adjustments.out',
 
             // Opening Inventory
             'opening-inventories.view',
@@ -277,6 +278,7 @@ class PermissionSeeder extends Seeder
                 'inventory.adjust',
                 'inventory.transfer',
                 'inventory.reorder-level.update',
+                'inventory.adjustments.out',
 
                 // Opening Inventory
                 'opening-inventories.view',
@@ -382,6 +384,7 @@ class PermissionSeeder extends Seeder
                 'inventory.adjust',
                 'inventory.transfer',
                 'inventory.reorder-level.update',
+                'inventory.adjustments.out',
 
                 // Opening Inventory
                 'opening-inventories.view',

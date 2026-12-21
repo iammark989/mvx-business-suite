@@ -123,6 +123,7 @@ class HandleInertiaRequests extends Middleware
                         'inventory.adjust',
                         'inventory.transfer',
                         'inventory.reorder-level.update',
+                        'inventory.adjustments.out',
 
                         // Opening Inventory
                         'opening-inventories.view',

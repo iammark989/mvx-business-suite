@@ -9,6 +9,10 @@ use App\Models\Warehouse;
 use App\Models\PhysicalInventoryCount;
 use App\Models\PhysicalInventoryCountItem;
 use Carbon\Carbon;
+use App\Models\InventoryReservation;
+use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -30,7 +34,27 @@ class InventoryService
         ?string $remarks = null,
         ?string $transactionDate = null,
         ?string $unitCost = null,
+        ?User $actor = null,
     ): InventoryTransaction {
+        $transactionType = strtoupper($transactionType);
+
+        if ($transactionType === 'SALE') {
+            throw ValidationException::withMessages([
+                'transaction_type' => 'Sales inventory must be deducted through the sales reservation consumption process.',
+            ]);
+        }
+
+        if ($transactionType === 'ADJUSTMENT_OUT') {
+            if (! $actor) {
+                throw new AuthorizationException(
+                    'An authenticated user is required to perform an inventory adjustment-out.'
+                );
+            }
+
+            Gate::forUser($actor)->authorize('inventory.adjustments.out');
+
+            $createdBy = $actor->id;
+        }
         return $this->recordMovementInternal(
             itemId: $itemId,
             warehouseId: $warehouseId,
@@ -60,11 +84,15 @@ class InventoryService
         string $direction,
         string $quantity,
         string $referenceNumber,
+        User $actor,
         ?int $createdBy = null,
         ?string $remarks = null,
         ?string $transactionDate = null,
         ?string $fallbackUnitCost = null,
     ): InventoryTransaction {
+        Gate::forUser($actor)->authorize('physical-inventory-counts.post');
+
+        $createdBy = $actor->id;
         $direction = strtoupper($direction);
 
         if (! in_array($direction, ['IN', 'OUT'], true)) {
@@ -197,6 +225,7 @@ class InventoryService
             ]);
         }
 
+        
         return DB::transaction(function () use (
             $itemId,
             $warehouseId,
@@ -298,17 +327,59 @@ class InventoryService
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            $reservations = collect();
+            $availableQuantity = '0.0000';
+
+            if ($direction === 'OUT') {
+                $reservations = InventoryReservation::query()
+                    ->where('item_id', $item->id)
+                    ->where('warehouse_id', $warehouseId)
+                    ->whereIn(
+                        'status',
+                        InventoryReservation::STOCK_COMMITMENT_STATUSES
+                    )
+                    ->orderBy('reserved_at')
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
+
+                $totalCommitted = '0.0000';
+
+                foreach ($reservations as $reservation) {
+                    $totalCommitted = bcadd(
+                        $totalCommitted,
+                        (string) $reservation->quantity,
+                        4
+                    );
+                }
+
+                $availableQuantity = bcsub(
+                    (string) $stock->quantity,
+                    $totalCommitted,
+                    4
+                );
+
+                if (bccomp($availableQuantity, '0.0000', 4) < 0) {
+                    $availableQuantity = '0.0000';
+                }
+            }    
+
             $currentBalance = $this->toScaledQuantity(
                 (string) $stock->quantity
             );
 
             if (
                 $direction === 'OUT'
-                && $quantityInScaled > $currentBalance
+                && $transactionType !== 'ADJUSTMENT_OUT'
+                && bccomp(
+                    $normalizedQuantity,
+                    $availableQuantity,
+                    4
+                ) > 0
             ) {
                 throw ValidationException::withMessages([
-                    'quantity' => 'Insufficient stock. The available quantity is '
-                        . $stock->quantity . '.',
+                    'quantity' => 'Insufficient available stock after reservations. Available quantity: '
+                        . $availableQuantity . '.',
                 ]);
             }
 
@@ -321,6 +392,16 @@ class InventoryService
                     'quantity' => 'The resulting stock balance is outside the allowed range.',
                 ]);
             }
+
+            if (
+                $transactionType === 'ADJUSTMENT_OUT'
+                && $direction === 'OUT'
+            ) {
+                $this->reconcileReservationsAfterStockReduction(
+                    $reservations,
+                    $this->fromScaledQuantity($newBalance)
+                );
+            } 
 
             $incomingCost = '0.0000';
             $totalCost = '0.0000';
@@ -429,6 +510,134 @@ class InventoryService
                 'remarks' => $remarks,
             ]);
         }, 3);
+    }
+
+    private function reconcileReservationsAfterStockReduction(
+        \Illuminate\Support\Collection $reservations,
+        string $newPhysicalQuantity
+    ): void {
+        $totalCommitted = '0.0000';
+        $alreadyReconciliationRequired = '0.0000';
+
+        foreach ($reservations as $reservation) {
+            $quantity = (string) $reservation->quantity;
+
+            $totalCommitted = bcadd(
+                $totalCommitted,
+                $quantity,
+                4
+            );
+
+            if (
+                $reservation->status
+                === InventoryReservation::STATUS_RECONCILIATION_REQUIRED
+            ) {
+                $alreadyReconciliationRequired = bcadd(
+                    $alreadyReconciliationRequired,
+                    $quantity,
+                    4
+                );
+            }
+        }
+
+        // Calculate how much additional reservation quantity
+        // must be marked for reconciliation.
+        $shortfall = bcsub(
+            $totalCommitted,
+            $newPhysicalQuantity,
+            4
+        );
+
+        $additionalShortfall = bcsub(
+            $shortfall,
+            $alreadyReconciliationRequired,
+            4
+        );
+
+        if (bccomp($additionalShortfall, '0.0000', 4) <= 0) {
+            return;
+        }
+
+        // Newest reservations are reconciled first.
+        $activeReservations = $reservations
+            ->where(
+                'status',
+                InventoryReservation::STATUS_ACTIVE
+            )
+            ->sort(function ($a, $b) {
+                $dateComparison = strcmp(
+                    (string) $b->reserved_at,
+                    (string) $a->reserved_at
+                );
+
+                return $dateComparison !== 0
+                    ? $dateComparison
+                    : $b->id <=> $a->id;
+            });
+
+        foreach ($activeReservations as $reservation) {
+            if (bccomp($additionalShortfall, '0.0000', 4) <= 0) {
+                break;
+            }
+
+            $reservationQuantity = (string) $reservation->quantity;
+
+            if (
+                bccomp(
+                    $reservationQuantity,
+                    $additionalShortfall,
+                    4
+                ) <= 0
+            ) {
+                $reservation->update([
+                    'status' => InventoryReservation::STATUS_RECONCILIATION_REQUIRED,
+                ]);
+
+                $additionalShortfall = bcsub(
+                    $additionalShortfall,
+                    $reservationQuantity,
+                    4
+                );
+
+                continue;
+            }
+
+            // Only part of this reservation is unsupported.
+            // Preserve the supported quantity in the original row.
+            $reconciliationQuantity = $additionalShortfall;
+
+            $remainingActiveQuantity = bcsub(
+                $reservationQuantity,
+                $reconciliationQuantity,
+                4
+            );
+
+            $reservation->update([
+                'quantity' => $remainingActiveQuantity,
+            ]);
+
+            // Create a separate reconciliation-required record.
+            InventoryReservation::query()->create([
+                'sale_id' => $reservation->sale_id,
+                'sale_item_id' => $reservation->sale_item_id,
+                'item_id' => $reservation->item_id,
+                'warehouse_id' => $reservation->warehouse_id,
+                'base_uom_id' => $reservation->base_uom_id,
+                'quantity' => $reconciliationQuantity,
+                'status' => InventoryReservation::STATUS_RECONCILIATION_REQUIRED,
+                'reserved_at' => $reservation->reserved_at,
+                'reserved_by' => $reservation->reserved_by,
+                'notes' => $reservation->notes,
+            ]);
+
+            $additionalShortfall = '0.0000';
+        }
+
+        if (bccomp($additionalShortfall, '0.0000', 4) > 0) {
+            throw new \LogicException(
+                'Unable to reconcile all reservation shortages.'
+            );
+        }
     }
 
     /**

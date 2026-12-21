@@ -29,9 +29,23 @@ class InventoryReservationService
         ?int $reservedBy = null
     ): array {
         return DB::transaction(function () use ($saleId, $reservedBy) {
+            // Read the warehouse ID first so we can follow the warehouse-first
+            // inventory locking convention.
+            $initialSale = Sale::query()->findOrFail($saleId);
+
+            Warehouse::query()
+                ->lockForUpdate()
+                ->findOrFail($initialSale->warehouse_id);
+
             $sale = Sale::query()
                 ->lockForUpdate()
                 ->findOrFail($saleId);
+
+            if ((int) $sale->warehouse_id !== (int) $initialSale->warehouse_id) {
+                throw ValidationException::withMessages([
+                    'warehouse' => 'The sales warehouse changed during reservation. Please try again.',
+                ]);
+            }
 
             if ($sale->status !== 'draft') {
                 throw ValidationException::withMessages([
@@ -39,15 +53,7 @@ class InventoryReservationService
                 ]);
             }
 
-            // Follow the same warehouse-first locking convention
-            // used by the existing InventoryService.
-            Warehouse::query()
-                ->lockForUpdate()
-                ->findOrFail($sale->warehouse_id);
-
-            $this->ensureNoActivePhysicalInventoryCount(
-                $sale->warehouse_id
-            );
+            $this->ensureNoActivePhysicalInventoryCount($sale->warehouse_id);
 
             $saleItems = SaleItem::query()
                 ->where('sale_id', $sale->id)
@@ -154,6 +160,19 @@ class InventoryReservationService
             ->lockForUpdate()
             ->get();
 
+        $hasReconciliationRequired = $commitments
+            ->where('sale_item_id', $saleItem->id)
+            ->contains(
+                'status',
+                InventoryReservation::STATUS_RECONCILIATION_REQUIRED
+            );
+
+        if ($hasReconciliationRequired) {
+            throw ValidationException::withMessages([
+                'sale_item' => 'This sales item has reservations requiring inventory reconciliation before additional stock can be reserved.',
+            ]);
+        }    
+
         $totalCommitted = $this->sumReservationQuantities(
             $commitments
         );
@@ -248,34 +267,40 @@ class InventoryReservationService
      * This is intended for draft cancellation, draft closure,
      * or rebuilding reservations after editing a draft.
      */
-    public function releaseDraftSaleReservations(
-        int $saleId
-    ): int {
-        return DB::transaction(function () use ($saleId) {
-            $sale = Sale::query()
-                ->lockForUpdate()
-                ->findOrFail($saleId);
+        public function releaseDraftSaleReservations(
+            int $saleId
+        ): int {
+            return DB::transaction(function () use ($saleId) {
+        $initialSale = Sale::query()->findOrFail($saleId);
 
-            if ($sale->status !== 'draft') {
-                throw ValidationException::withMessages([
-                    'sale' => 'Only draft sales can have their reservations released through this operation.',
-                ]);
-            }
+        Warehouse::query()
+            ->lockForUpdate()
+            ->findOrFail($initialSale->warehouse_id);
 
-            Warehouse::query()
-                ->lockForUpdate()
-                ->findOrFail($sale->warehouse_id);
+        $sale = Sale::query()
+            ->lockForUpdate()
+            ->findOrFail($saleId);
 
-            $this->ensureNoActivePhysicalInventoryCount(
-                $sale->warehouse_id
-            );
+        if ((int) $sale->warehouse_id !== (int) $initialSale->warehouse_id) {
+            throw ValidationException::withMessages([
+                'warehouse' => 'The sales warehouse changed during reservation release. Please try again.',
+            ]);
+        }
 
-            $saleItems = SaleItem::query()
-                ->where('sale_id', $sale->id)
-                ->orderBy('item_id')
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get();
+        if ($sale->status !== 'draft') {
+            throw ValidationException::withMessages([
+                'sale' => 'Only draft sales can have their reservations released through this operation.',
+            ]);
+        }
+
+        $this->ensureNoActivePhysicalInventoryCount($sale->warehouse_id);
+
+        $saleItems = SaleItem::query()
+            ->where('sale_id', $sale->id)
+            ->orderBy('item_id')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
 
             $releasedCount = 0;
 

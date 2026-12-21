@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class SaleItem extends Model
 {
@@ -28,6 +30,9 @@ class SaleItem extends Model
 
         'tax_amount',
         'line_total',
+
+        // Fulfillment tracking
+        'fulfilled_quantity',
     ];
 
     protected function casts(): array
@@ -44,6 +49,8 @@ class SaleItem extends Model
 
             'tax_amount' => 'decimal:2',
             'line_total' => 'decimal:2',
+
+            'fulfilled_quantity' => 'decimal:4',
         ];
     }
 
@@ -65,5 +72,15 @@ class SaleItem extends Model
     public function taxConfiguration(): BelongsTo
     {
         return $this->belongsTo(TaxConfiguration::class);
+    }
+
+    public function inventoryReservations(): HasMany
+    {
+        return $this->hasMany(InventoryReservation::class);
+    }
+
+    public function unservedItem(): HasOne
+    {
+        return $this->hasOne(UnservedItem::class);
     }
 }

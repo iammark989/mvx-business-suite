@@ -24,6 +24,9 @@ class Sale extends Model
         'confirmed_at',
         'notes',
         'price_type_id',
+        'fulfillment_status',
+        'closed_by',
+        'closed_at',
     ];
 
     protected function casts(): array
@@ -35,6 +38,7 @@ class Sale extends Model
             'discount_amount' => 'decimal:2',
             'tax_amount' => 'decimal:2',
             'grand_total' => 'decimal:2',
+            'closed_at' => 'datetime',
         ];
     }
 
@@ -66,5 +70,20 @@ class Sale extends Model
     public function priceType(): BelongsTo
     {
         return $this->belongsTo(PriceType::class);
+    }
+
+    public function inventoryReservations(): HasMany
+    {
+        return $this->hasMany(InventoryReservation::class);
+    }
+
+    public function unservedItems(): HasMany
+    {
+        return $this->hasMany(UnservedItem::class);
+    }
+
+    public function closer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'closed_by');
     }
 }

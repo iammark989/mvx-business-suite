@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SaleItem extends Model
 {
+    protected $table = 'sales_items';
+
     protected $fillable = [
         'sale_id',
         'item_id',
@@ -17,6 +19,13 @@ class SaleItem extends Model
         'uom_conversion',
         'unit_price',
         'discount_amount',
+
+        // Tax snapshots
+        'tax_configuration_id',
+        'tax_classification',
+        'tax_rate',
+        'taxable_amount',
+
         'tax_amount',
         'line_total',
     ];
@@ -28,6 +37,11 @@ class SaleItem extends Model
             'uom_conversion' => 'decimal:4',
             'unit_price' => 'decimal:4',
             'discount_amount' => 'decimal:2',
+
+            // Tax snapshots
+            'tax_rate' => 'decimal:4',
+            'taxable_amount' => 'decimal:2',
+
             'tax_amount' => 'decimal:2',
             'line_total' => 'decimal:2',
         ];
@@ -46,5 +60,10 @@ class SaleItem extends Model
     public function uom(): BelongsTo
     {
         return $this->belongsTo(Uom::class);
+    }
+
+    public function taxConfiguration(): BelongsTo
+    {
+        return $this->belongsTo(TaxConfiguration::class);
     }
 }

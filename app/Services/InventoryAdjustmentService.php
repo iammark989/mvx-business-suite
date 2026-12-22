@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\InventoryAdjustment;
 use App\Models\Item;
 use App\Models\Warehouse;
+use App\Models\User;
 use App\Models\InventoryStock;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -99,11 +100,11 @@ class InventoryAdjustmentService
      */
     public function post(
         InventoryAdjustment $adjustment,
-        int $postedBy,
+        User $actor,
     ): InventoryAdjustment {
         return DB::transaction(function () use (
             $adjustment,
-            $postedBy,
+            $actor,
         ) {
             $adjustment = InventoryAdjustment::query()
                 ->lockForUpdate()
@@ -181,17 +182,18 @@ class InventoryAdjustmentService
                     direction: $isIncrease ? 'IN' : 'OUT',
                     quantity: (string) $adjustmentItem->quantity,
                     referenceNumber: $adjustment->adjustment_number,
-                    createdBy: $postedBy,
+                    actor: $actor,
+                    createdBy: $actor->id,
                     remarks: $adjustmentItem->remarks,
                     transactionDate: $adjustment->transaction_date
                         ->toDateTimeString(),
-                    unitCost: $unitCost,    
+                    unitCost: $unitCost,
                 );
             }
 
             $adjustment->update([
                 'status' => 'POSTED',
-                'posted_by' => $postedBy,
+                'posted_by' => $actor->id,
                 'posted_at' => now(),
             ]);
 

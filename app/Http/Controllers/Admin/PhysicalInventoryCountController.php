@@ -200,6 +200,7 @@ class PhysicalInventoryCountController extends Controller
 
 
     public function post(
+        Request $request,
         PhysicalInventoryCount $physicalInventoryCount,
         PhysicalInventoryCountService $physicalInventoryCountService
     ): RedirectResponse {
@@ -207,7 +208,7 @@ class PhysicalInventoryCountController extends Controller
 
         $physicalInventoryCountService->postCount(
             $physicalInventoryCount->id,
-            auth()->id()
+            $request->user()
         );
 
         return redirect()

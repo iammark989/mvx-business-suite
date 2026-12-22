@@ -427,8 +427,16 @@ class OpeningInventoryServiceTest extends TestCase
                 'Expected posting to be blocked during an active physical inventory count.'
             );
         } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('warehouse', $exception->errors());
-        }
+        $this->assertArrayHasKey(
+            'warehouse_id',
+            $exception->errors()
+        );
+
+        $this->assertStringContainsString(
+            'physical inventory count currently in progress',
+            $exception->errors()['warehouse_id'][0]
+        );
+    }
 
         // The document must remain a draft.
         $this->assertSame('DRAFT', $document->fresh()->status);

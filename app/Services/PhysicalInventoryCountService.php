@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\PhysicalInventoryCount;
 use App\Models\Warehouse;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -449,7 +450,7 @@ class PhysicalInventoryCountService
      */
     public function postCount(
         int $countId,
-        ?int $postedBy = null
+        User $actor
     ): PhysicalInventoryCount {
         // Read the warehouse ID first so we can lock the warehouse
         // before locking the count, matching InventoryService lock order.
@@ -458,7 +459,7 @@ class PhysicalInventoryCountService
 
         return DB::transaction(function () use (
             $countId,
-            $postedBy,
+            $actor,
             $initialCount
         ) {
             Warehouse::query()
@@ -563,7 +564,8 @@ class PhysicalInventoryCountService
                         direction: $direction,
                         quantity: $quantity,
                         referenceNumber: $count->count_number,
-                        createdBy: $postedBy,
+                        actor: $actor,
+                        createdBy: $actor->id,
                         remarks: $countItem->remarks,
                         transactionDate: $count->count_date->format('Y-m-d'),
                         fallbackUnitCost: (string) $countItem->valuation_unit_cost,
@@ -572,7 +574,7 @@ class PhysicalInventoryCountService
 
             $count->update([
                 'status' => 'POSTED',
-                'posted_by' => $postedBy,
+                'posted_by' => $actor->id,
                 'posted_at' => now(),
             ]);
 

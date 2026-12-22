@@ -7,6 +7,7 @@ use App\Models\InventoryStock;
 use App\Models\Item;
 use App\Models\PhysicalInventoryCount;
 use App\Models\User;
+use Spatie\Permission\Models\Permission;
 use App\Models\Warehouse;
 use App\Models\ItemPrice;
 use App\Models\PriceType;
@@ -29,6 +30,13 @@ class PhysicalInventoryCountServiceTest extends TestCase
         $this->physicalInventoryCountService = app(
             PhysicalInventoryCountService::class
         );
+    }
+
+    private function grantPermission(User $user, string $permission): void
+    {
+        $permissionModel = Permission::findOrCreate($permission, 'web');
+
+        $user->givePermissionTo($permissionModel);
     }
 
     private function validDocumentData(Warehouse $warehouse): array
@@ -339,6 +347,7 @@ class PhysicalInventoryCountServiceTest extends TestCase
     public function test_it_posts_a_positive_variance_and_increases_stock(): void
     {
         $user = User::factory()->create();
+        $this->grantPermission($user, 'physical-inventory-counts.post');
         $warehouse = Warehouse::factory()->create();
         $item = Item::factory()->create();
 
@@ -378,7 +387,7 @@ class PhysicalInventoryCountServiceTest extends TestCase
 
         $postedDocument = $this->physicalInventoryCountService->postCount(
             $document->id,
-            $user->id,
+            $user,
         );
 
         $this->assertSame('POSTED', $postedDocument->status);
@@ -406,6 +415,7 @@ class PhysicalInventoryCountServiceTest extends TestCase
     public function test_it_posts_a_negative_variance_and_decreases_stock(): void
     {
         $user = User::factory()->create();
+        $this->grantPermission($user, 'physical-inventory-counts.post');
         $warehouse = Warehouse::factory()->create();
         $item = Item::factory()->create();
 
@@ -445,7 +455,7 @@ class PhysicalInventoryCountServiceTest extends TestCase
 
         $postedDocument = $this->physicalInventoryCountService->postCount(
             $document->id,
-            $user->id,
+            $user,
         );
 
         $this->assertSame('POSTED', $postedDocument->status);
@@ -471,6 +481,7 @@ class PhysicalInventoryCountServiceTest extends TestCase
     public function test_it_prevents_posting_the_same_count_twice(): void
     {
         $user = User::factory()->create();
+        $this->grantPermission($user, 'physical-inventory-counts.post');
         $warehouse = Warehouse::factory()->create();
         $item = Item::factory()->create();
 
@@ -510,13 +521,13 @@ class PhysicalInventoryCountServiceTest extends TestCase
 
         $this->physicalInventoryCountService->postCount(
             $document->id,
-            $user->id,
+            $user,
         );
 
         try {
             $this->physicalInventoryCountService->postCount(
                 $document->id,
-                $user->id,
+                $user,
             );
 
             $this->fail('Expected a posted count to be rejected.');
@@ -538,6 +549,7 @@ class PhysicalInventoryCountServiceTest extends TestCase
     public function test_it_rejects_posting_when_variance_would_make_stock_negative(): void
     {
         $user = User::factory()->create();
+        $this->grantPermission($user, 'physical-inventory-counts.post');
         $warehouse = Warehouse::factory()->create();
         $item = Item::factory()->create();
 
@@ -587,7 +599,7 @@ class PhysicalInventoryCountServiceTest extends TestCase
         try {
             $this->physicalInventoryCountService->postCount(
                 $document->id,
-                $user->id,
+                $user,
             );
 
             $this->fail('Expected posting to be rejected when stock would become negative.');
@@ -609,6 +621,7 @@ class PhysicalInventoryCountServiceTest extends TestCase
     public function test_it_uses_purchase_price_as_fallback_cost_for_positive_variance_when_warehouse_has_no_average_cost(): void
     {
         $user = User::factory()->create();
+        $this->grantPermission($user, 'physical-inventory-counts.post');
         $warehouse = Warehouse::factory()->create();
         $item = Item::factory()->create();
 
@@ -652,7 +665,7 @@ class PhysicalInventoryCountServiceTest extends TestCase
 
         $this->physicalInventoryCountService->postCount(
             $document->id,
-            $user->id,
+            $user,
         );
 
         $this->assertDatabaseHas('inventory_stocks', [
@@ -884,7 +897,7 @@ class PhysicalInventoryCountServiceTest extends TestCase
 
         $this->physicalInventoryCountService->postCount(
             $document->id,
-            $user->id,
+            $user,
         );
 
         try {

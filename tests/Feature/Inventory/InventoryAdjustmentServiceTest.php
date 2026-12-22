@@ -4,6 +4,7 @@ namespace Tests\Feature\Inventory;
 
 use App\Models\InventoryAdjustment;
 use App\Models\InventoryStock;
+use Spatie\Permission\Models\Permission;
 use App\Models\InventoryTransaction;
 use App\Models\Item;
 use App\Models\User;
@@ -27,6 +28,14 @@ class InventoryAdjustmentServiceTest extends TestCase
 
         $this->adjustmentService = app(InventoryAdjustmentService::class);
     }
+
+    private function grantPermission(User $user, string $permission): void
+    {
+        $permissionModel = Permission::findOrCreate($permission, 'web');
+
+        $user->givePermissionTo($permissionModel);
+    }
+    
 
     private function validDocumentData(
         Warehouse $warehouse,
@@ -164,7 +173,7 @@ class InventoryAdjustmentServiceTest extends TestCase
 
         $postedDocument = $this->adjustmentService->post(
             $document,
-            $user->id,
+            $user,
         );
 
         $this->assertSame('POSTED', $postedDocument->status);
@@ -220,7 +229,7 @@ class InventoryAdjustmentServiceTest extends TestCase
             $user->id,
         );
 
-        $this->adjustmentService->post($document, $user->id);
+        $this->adjustmentService->post($document, $user);
 
         $this->assertDatabaseHas('inventory_stocks', [
             'item_id' => $item->id,
@@ -243,6 +252,8 @@ class InventoryAdjustmentServiceTest extends TestCase
     public function test_it_posts_a_decrease_adjustment_and_updates_stock(): void
     {
         $user = User::factory()->create();
+
+        $this->grantPermission($user, 'inventory.adjustments.out');
         $warehouse = Warehouse::factory()->create();
         $item = Item::factory()->create();
 
@@ -271,7 +282,7 @@ class InventoryAdjustmentServiceTest extends TestCase
 
         $postedDocument = $this->adjustmentService->post(
             $document,
-            $user->id,
+            $user,
         );
 
         $this->assertSame('POSTED', $postedDocument->status);
@@ -297,6 +308,8 @@ class InventoryAdjustmentServiceTest extends TestCase
     public function test_it_posts_multiple_items_in_one_document(): void
     {
         $user = User::factory()->create();
+
+        $this->grantPermission($user, 'inventory.adjustments.out');
         $warehouse = Warehouse::factory()->create();
 
         $firstItem = Item::factory()->create();
@@ -332,7 +345,7 @@ class InventoryAdjustmentServiceTest extends TestCase
             $user->id,
         );
 
-        $this->adjustmentService->post($document, $user->id);
+        $this->adjustmentService->post($document, $user);
 
         $this->assertDatabaseHas('inventory_stocks', [
             'item_id' => $firstItem->id,
@@ -361,6 +374,7 @@ class InventoryAdjustmentServiceTest extends TestCase
     public function test_it_rolls_back_all_movements_when_one_item_has_insufficient_stock(): void
     {
         $user = User::factory()->create();
+        $this->grantPermission($user, 'inventory.adjustments.out');
         $warehouse = Warehouse::factory()->create();
 
         $firstItem = Item::factory()->create();
@@ -386,7 +400,7 @@ class InventoryAdjustmentServiceTest extends TestCase
         );
 
         try {
-            $this->adjustmentService->post($document, $user->id);
+            $this->adjustmentService->post($document, $user);
 
             $this->fail('Expected insufficient stock validation exception.');
         } catch (ValidationException $exception) {
@@ -500,14 +514,14 @@ class InventoryAdjustmentServiceTest extends TestCase
             $user->id,
         );
 
-        $this->adjustmentService->post($document, $user->id);
+        $this->adjustmentService->post($document, $user);
 
         $this->assertSame('POSTED', $document->fresh()->status);
 
         try {
             $this->adjustmentService->post(
                 $document->fresh(),
-                $user->id,
+                $user,
             );
 
             $this->fail('Expected duplicate posting validation exception.');
@@ -584,7 +598,7 @@ class InventoryAdjustmentServiceTest extends TestCase
         );
 
         try {
-            $this->adjustmentService->post($document, $user->id);
+            $this->adjustmentService->post($document, $user);
 
             $this->fail(
                 'Expected adjustment posting to be blocked during an active physical inventory count.'

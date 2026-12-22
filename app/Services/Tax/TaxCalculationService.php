@@ -28,7 +28,7 @@ class TaxCalculationService
             ->orderByDesc('effective_from')
             ->first();
 
-        if (!$configuration) {
+        if (! $configuration) {
             throw (new ModelNotFoundException())
                 ->setModel(TaxConfiguration::class);
         }
@@ -40,51 +40,78 @@ class TaxCalculationService
      * Calculate tax and line totals for a sales item.
      *
      * Selling prices are tax-exclusive.
+     * All monetary calculations use decimal arithmetic.
      */
     public function calculate(
         TaxConfiguration $configuration,
-        float $quantity,
-        float $unitPrice,
-        float $discountAmount = 0
+        string $quantity,
+        string $unitPrice,
+        string $discountAmount = '0.00'
     ): array {
-        if ($quantity <= 0) {
+        $quantity = $this->normalizeDecimal(
+            $quantity,
+            'Quantity',
+            11,
+            4
+        );
+
+        $unitPrice = $this->normalizeDecimal(
+            $unitPrice,
+            'Unit price',
+            11,
+            4
+        );
+
+        $discountAmount = $this->normalizeDecimal(
+            $discountAmount,
+            'Discount',
+            13,
+            2
+        );
+
+        $taxRate = $this->normalizeDecimal(
+            (string) $configuration->rate,
+            'Tax rate',
+            4,
+            4
+        );
+
+        if (bccomp($quantity, '0.0000', 4) <= 0) {
             throw new InvalidArgumentException(
                 'Quantity must be greater than zero.'
             );
         }
 
-        if ($unitPrice < 0 || $discountAmount < 0) {
-            throw new InvalidArgumentException(
-                'Price and discount cannot be negative.'
-            );
-        }
+        // Calculate gross amount and round to two decimal places.
+        $grossRaw = bcmul($quantity, $unitPrice, 8);
+        $grossAmount = $this->roundMoney($grossRaw);
 
-        // Calculate gross amount.
-        $grossAmount = round($quantity * $unitPrice, 2);
-
-        if ($discountAmount > $grossAmount) {
+        if (bccomp($discountAmount, $grossAmount, 2) > 0) {
             throw new InvalidArgumentException(
                 'Discount cannot exceed the gross amount.'
             );
         }
 
         // Net amount after discount.
-        $taxableAmount = round(
-            $grossAmount - $discountAmount,
+        $taxableAmount = bcsub(
+            $grossAmount,
+            $discountAmount,
             2
         );
 
         // Tax rate is expressed as a percentage.
-        $taxRate = (float) $configuration->rate;
-
-        $taxAmount = round(
-            $taxableAmount * ($taxRate / 100),
-            2
+        $taxRaw = bcdiv(
+            bcmul($taxableAmount, $taxRate, 8),
+            '100',
+            8
         );
 
+        $taxAmount = $this->roundMoney($taxRaw);
+
         // Final amount payable.
-        $lineTotal = round(
-            $taxableAmount + $taxAmount,
+        $lineTotal = bcadd(
+            $taxableAmount,
+            $taxAmount,
             2
         );
 
@@ -96,5 +123,48 @@ class TaxCalculationService
             'tax_amount' => $taxAmount,
             'line_total' => $lineTotal,
         ];
+    }
+
+    /**
+     * Validate and normalize a non-negative decimal value.
+     */
+    private function normalizeDecimal(
+        string $value,
+        string $field,
+        int $maxWholeDigits,
+        int $scale
+    ): string {
+        $value = trim($value);
+
+        $pattern = '/^\d{1,' . $maxWholeDigits
+            . '}(?:\.\d{1,' . $scale . '})?$/';
+
+        if (! preg_match($pattern, $value)) {
+            throw new InvalidArgumentException(
+                "{$field} must be a valid non-negative number "
+                . "with up to {$scale} decimal places."
+            );
+        }
+
+        [$whole, $decimal] = array_pad(
+            explode('.', $value, 2),
+            2,
+            ''
+        );
+
+        return $whole . '.' . str_pad($decimal, $scale, '0');
+    }
+
+    /**
+     * Round a non-negative amount to two decimal places.
+     */
+    private function roundMoney(string $amount): string
+    {
+        $scaledAmount = bcmul($amount, '100', 8);
+
+        // Add half a cent, then truncate to whole cents.
+        $roundedCents = bcadd($scaledAmount, '0.5', 0);
+
+        return bcdiv($roundedCents, '100', 2);
     }
 }

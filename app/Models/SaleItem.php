@@ -33,6 +33,11 @@ class SaleItem extends Model
 
         // Fulfillment tracking
         'fulfilled_quantity',
+
+        // Voiding
+        'voided_at',
+        'voided_by',
+        'void_reason',
     ];
 
     protected function casts(): array
@@ -51,6 +56,8 @@ class SaleItem extends Model
             'line_total' => 'decimal:2',
 
             'fulfilled_quantity' => 'decimal:4',
+            
+            'voided_at' => 'datetime',
         ];
     }
 
@@ -82,5 +89,15 @@ class SaleItem extends Model
     public function unservedItem(): HasOne
     {
         return $this->hasOne(UnservedItem::class);
+    }
+
+    public function voider(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'voided_by');
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->whereNull('voided_at');
     }
 }

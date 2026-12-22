@@ -13,16 +13,14 @@ class Item extends Model
     protected $fillable = [
         'item_number',
         'description',
-        'image',
         'short_description',
         'category_id',
         'brand_id',
-        'default_supplier_id',
         'purchase_uom_id',
         'selling_uom_id',
-        'purchase_qty',
-        'selling_qty',
-        'weight_grams',
+        'purchase_conversion_qty',
+        'weight',
+        'weight_uom_id',
         'tax_classification',
         'is_active',
     ];
@@ -30,9 +28,8 @@ class Item extends Model
     protected function casts(): array
     {
         return [
-            'purchase_qty' => 'decimal:4',
-            'selling_qty' => 'decimal:4',
-            'weight_grams' => 'decimal:4',
+            'purchase_conversion_qty' => 'decimal:4',
+            'weight' => 'decimal:4',
             'is_active' => 'boolean',
         ];
     }
@@ -95,6 +92,11 @@ class Item extends Model
     public function items()
     {
         return $this->hasMany(PurchaseOrderItem::class);
+    }
+
+    public function weightUom(): BelongsTo
+    {
+        return $this->belongsTo(Uom::class, 'weight_uom_id');
     }
 
 }

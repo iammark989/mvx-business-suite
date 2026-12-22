@@ -7,6 +7,7 @@ use App\Models\InventoryStock;
 use App\Models\Item;
 use App\Models\PhysicalInventoryCount;
 use App\Models\Sale;
+use App\Models\User;
 use App\Models\SaleItem;
 use App\Models\Warehouse;
 use Illuminate\Support\Collection;
@@ -57,6 +58,7 @@ class InventoryReservationService
 
             $saleItems = SaleItem::query()
                 ->where('sale_id', $sale->id)
+                ->whereNull('voided_at')
                 ->orderBy('item_id')
                 ->orderBy('id')
                 ->lockForUpdate()
@@ -402,4 +404,96 @@ class InventoryReservationService
 
         return $whole . '.' . str_pad($decimal, 4, '0');
     }
+
+    
+    /**
+     * Release outstanding reservations belonging to one draft sales item.
+     *
+     * This is used when an individual sales item is voided. Other items
+     * belonging to the same sale retain their reservations.
+     */
+    public function releaseDraftSaleItemReservations(
+        int $saleId,
+        int $saleItemId
+    ): int {
+        return DB::transaction(function () use ($saleId, $saleItemId) {
+            // Read the warehouse first so inventory locks follow the
+            // warehouse-first locking convention.
+            $initialSale = Sale::query()->findOrFail($saleId);
+
+            Warehouse::query()
+                ->lockForUpdate()
+                ->findOrFail($initialSale->warehouse_id);
+
+            $sale = Sale::query()
+                ->lockForUpdate()
+                ->findOrFail($saleId);
+
+            if ((int) $sale->warehouse_id !== (int) $initialSale->warehouse_id) {
+                throw ValidationException::withMessages([
+                    'warehouse' => 'The sales warehouse changed during reservation release. Please try again.',
+                ]);
+            }
+
+            if ($sale->status !== 'draft') {
+                throw ValidationException::withMessages([
+                    'sale' => 'Only draft sales can have their item reservations released.',
+                ]);
+            }
+
+            $this->ensureNoActivePhysicalInventoryCount($sale->warehouse_id);
+
+            // Lock all sale items in a consistent order, as in reservation
+            // creation and full-sale reservation release.
+            $saleItems = SaleItem::query()
+                ->where('sale_id', $sale->id)
+                ->orderBy('item_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            $saleItem = $saleItems->firstWhere('id', $saleItemId);
+
+            if (! $saleItem) {
+                throw ValidationException::withMessages([
+                    'sale_item' => 'The selected sales item does not belong to this sale.',
+                ]);
+            }
+
+            // Preserve the inventory lock order: item -> stock -> reservations.
+            Item::query()
+                ->lockForUpdate()
+                ->findOrFail($saleItem->item_id);
+
+            InventoryStock::query()
+                ->where('item_id', $saleItem->item_id)
+                ->where('warehouse_id', $sale->warehouse_id)
+                ->lockForUpdate()
+                ->first();
+
+            $reservations = InventoryReservation::query()
+                ->where('sale_item_id', $saleItem->id)
+                ->whereIn(
+                    'status',
+                    InventoryReservation::STOCK_COMMITMENT_STATUSES
+                )
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            $releasedCount = 0;
+
+            foreach ($reservations as $reservation) {
+                $reservation->update([
+                    'status' => InventoryReservation::STATUS_RELEASED,
+                    'released_at' => now(),
+                ]);
+
+                $releasedCount++;
+            }
+
+            return $releasedCount;
+        }, 3);
+    }
+
 }

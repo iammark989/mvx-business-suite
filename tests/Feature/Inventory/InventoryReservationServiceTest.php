@@ -767,4 +767,217 @@ class InventoryReservationServiceTest extends TestCase
         ]);
     }
 
+
+    public function test_it_skips_voided_sales_items_when_reserving_stock(): void
+    {
+        $item = Item::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $user = User::factory()->create();
+
+        [$sale, $saleItem] = $this->createSaleWithItem(
+            $item,
+            $warehouse,
+            $user,
+            '5.0000'
+        );
+
+        $this->createStock($item, $warehouse, '10.0000');
+
+        $saleItem->update([
+            'voided_at' => now(),
+            'voided_by' => $user->id,
+            'void_reason' => 'Removed from draft',
+        ]);
+
+        $result = app(InventoryReservationService::class)
+            ->reserveDraftSale($sale->id, $user->id);
+
+        $this->assertSame([], $result['items']);
+
+        $this->assertDatabaseMissing('inventory_reservations', [
+            'sale_item_id' => $saleItem->id,
+        ]);
+
+        $this->assertNotNull($saleItem->fresh()->voided_at);
+    }
+
+
+
+    public function test_it_releases_reservations_for_voided_sales_items(): void
+    {
+        $item = Item::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $user = User::factory()->create();
+
+        [$sale, $saleItem] = $this->createSaleWithItem(
+            $item,
+            $warehouse,
+            $user,
+            '8.0000'
+        );
+
+        $this->createStock($item, $warehouse, '10.0000');
+
+        $reservation = $this->createReservation(
+            $sale,
+            $saleItem,
+            $item,
+            '5.0000'
+        );
+
+        $saleItem->update([
+            'voided_at' => now(),
+            'voided_by' => $user->id,
+            'void_reason' => 'Removed from draft',
+        ]);
+
+        $releasedCount = app(InventoryReservationService::class)
+            ->releaseDraftSaleReservations($sale->id);
+
+        $this->assertSame(1, $releasedCount);
+
+        $this->assertSame(
+            InventoryReservation::STATUS_RELEASED,
+            $reservation->fresh()->status
+        );
+
+        $this->assertNotNull($reservation->fresh()->released_at);
+
+        // The reservation record must remain in the database.
+        $this->assertDatabaseHas('inventory_reservations', [
+            'id' => $reservation->id,
+            'sale_item_id' => $saleItem->id,
+            'status' => InventoryReservation::STATUS_RELEASED,
+        ]);
+    }
+
+
+    public function test_it_releases_only_the_selected_sales_items_reservations(): void
+    {
+        $item = Item::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $user = User::factory()->create();
+
+        [$sale, $firstSaleItem] = $this->createSaleWithItem(
+            $item,
+            $warehouse,
+            $user,
+            '5.0000'
+        );
+
+        [, $secondSaleItem] = $this->createSaleWithItem(
+            $item,
+            $warehouse,
+            $user,
+            '3.0000'
+        );
+
+        // Move the second line into the same sale.
+        $secondSaleItem->update([
+            'sale_id' => $sale->id,
+        ]);
+
+        $this->createStock($item, $warehouse, '20.0000');
+
+        $firstActiveReservation = $this->createReservation(
+            $sale,
+            $firstSaleItem,
+            $item,
+            '2.0000'
+        );
+
+        $firstReconciliationReservation = $this->createReservation(
+            $sale,
+            $firstSaleItem,
+            $item,
+            '1.0000',
+            InventoryReservation::STATUS_RECONCILIATION_REQUIRED
+        );
+
+        $secondReservation = $this->createReservation(
+            $sale,
+            $secondSaleItem,
+            $item,
+            '3.0000'
+        );
+
+        $releasedCount = app(InventoryReservationService::class)
+            ->releaseDraftSaleItemReservations(
+                $sale->id,
+                $firstSaleItem->id
+            );
+
+        $this->assertSame(2, $releasedCount);
+
+        $this->assertDatabaseHas('inventory_reservations', [
+            'id' => $firstActiveReservation->id,
+            'status' => InventoryReservation::STATUS_RELEASED,
+        ]);
+
+        $this->assertDatabaseHas('inventory_reservations', [
+            'id' => $firstReconciliationReservation->id,
+            'status' => InventoryReservation::STATUS_RELEASED,
+        ]);
+
+        // The other sales item's reservation must remain untouched.
+        $this->assertDatabaseHas('inventory_reservations', [
+            'id' => $secondReservation->id,
+            'status' => InventoryReservation::STATUS_ACTIVE,
+            'quantity' => '3.0000',
+        ]);
+
+        $this->assertDatabaseCount('inventory_reservations', 3);
+}
+
+    public function test_it_rejects_releasing_reservations_for_an_item_from_another_sale(): void
+    {
+        $item = Item::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $user = User::factory()->create();
+
+        [$firstSale, $firstSaleItem] = $this->createSaleWithItem(
+            $item,
+            $warehouse,
+            $user,
+            '5.0000'
+        );
+
+        [$secondSale, $secondSaleItem] = $this->createSaleWithItem(
+            $item,
+            $warehouse,
+            $user,
+            '3.0000'
+        );
+
+        $this->createStock($item, $warehouse, '20.0000');
+
+        $reservation = $this->createReservation(
+            $secondSale,
+            $secondSaleItem,
+            $item,
+            '3.0000'
+        );
+
+        try {
+            app(InventoryReservationService::class)
+                ->releaseDraftSaleItemReservations(
+                    $firstSale->id,
+                    $secondSaleItem->id
+                );
+
+            $this->fail('Expected a validation exception.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey(
+                'sale_item',
+                $exception->errors()
+            );
+        }
+
+        $this->assertDatabaseHas('inventory_reservations', [
+            'id' => $reservation->id,
+            'status' => InventoryReservation::STATUS_ACTIVE,
+        ]);
+    }
+
+
 }

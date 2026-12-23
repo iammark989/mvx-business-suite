@@ -852,82 +852,92 @@ class InventoryReservationServiceTest extends TestCase
     }
 
 
-    public function test_it_releases_only_the_selected_sales_items_reservations(): void
-    {
-        $item = Item::factory()->create();
-        $warehouse = Warehouse::factory()->create();
-        $user = User::factory()->create();
+    
+public function test_it_releases_only_the_selected_sales_items_reservations(): void
+{
+    $item = Item::factory()->create();
+    $warehouse = Warehouse::factory()->create();
+    $user = User::factory()->create();
 
-        [$sale, $firstSaleItem] = $this->createSaleWithItem(
-            $item,
-            $warehouse,
-            $user,
-            '5.0000'
+    // Create the draft sale and its first sales item.
+    [$sale, $firstSaleItem] = $this->createSaleWithItem(
+        $item,
+        $warehouse,
+        $user,
+        '2.0000'
+    );
+
+    // Create the second sales item under the same sale.
+    $secondSaleItem = SaleItem::query()->create([
+        'sale_id' => $sale->id,
+        'item_id' => $item->id,
+        'item_number' => $item->item_number,
+        'description' => $item->description,
+        'uom_id' => $item->selling_uom_id,
+        'quantity' => '3.0000',
+        'uom_conversion' => '1.0000',
+        'unit_price' => '10.0000',
+        'discount_amount' => '0.00',
+        'tax_amount' => '0.00',
+        'line_total' => '30.00',
+        'tax_classification' => $item->tax_classification,
+    ]);
+
+    $this->createStock($item, $warehouse, '20.0000');
+
+    // Create reservations for the first sales item.
+    $firstActiveReservation = $this->createReservation(
+        $sale,
+        $firstSaleItem,
+        $item,
+        '2.0000'
+    );
+
+    $firstReconciliationReservation = $this->createReservation(
+        $sale,
+        $firstSaleItem,
+        $item,
+        '1.0000',
+        InventoryReservation::STATUS_RECONCILIATION_REQUIRED
+    );
+
+    // Create a reservation for the second sales item.
+    $secondReservation = $this->createReservation(
+        $sale,
+        $secondSaleItem,
+        $item,
+        '3.0000'
+    );
+
+    // Release only the first sales item's reservations.
+    $releasedCount = app(InventoryReservationService::class)
+        ->releaseDraftSaleItemReservations(
+            $sale->id,
+            $firstSaleItem->id
         );
 
-        [, $secondSaleItem] = $this->createSaleWithItem(
-            $item,
-            $warehouse,
-            $user,
-            '3.0000'
-        );
+    $this->assertSame(2, $releasedCount);
 
-        // Move the second line into the same sale.
-        $secondSaleItem->update([
-            'sale_id' => $sale->id,
-        ]);
+    $this->assertDatabaseHas('inventory_reservations', [
+        'id' => $firstActiveReservation->id,
+        'status' => InventoryReservation::STATUS_RELEASED,
+    ]);
 
-        $this->createStock($item, $warehouse, '20.0000');
+    $this->assertDatabaseHas('inventory_reservations', [
+        'id' => $firstReconciliationReservation->id,
+        'status' => InventoryReservation::STATUS_RELEASED,
+    ]);
 
-        $firstActiveReservation = $this->createReservation(
-            $sale,
-            $firstSaleItem,
-            $item,
-            '2.0000'
-        );
+    // The second sales item's reservation must remain untouched.
+    $this->assertDatabaseHas('inventory_reservations', [
+        'id' => $secondReservation->id,
+        'status' => InventoryReservation::STATUS_ACTIVE,
+        'quantity' => '3.0000',
+    ]);
 
-        $firstReconciliationReservation = $this->createReservation(
-            $sale,
-            $firstSaleItem,
-            $item,
-            '1.0000',
-            InventoryReservation::STATUS_RECONCILIATION_REQUIRED
-        );
-
-        $secondReservation = $this->createReservation(
-            $sale,
-            $secondSaleItem,
-            $item,
-            '3.0000'
-        );
-
-        $releasedCount = app(InventoryReservationService::class)
-            ->releaseDraftSaleItemReservations(
-                $sale->id,
-                $firstSaleItem->id
-            );
-
-        $this->assertSame(2, $releasedCount);
-
-        $this->assertDatabaseHas('inventory_reservations', [
-            'id' => $firstActiveReservation->id,
-            'status' => InventoryReservation::STATUS_RELEASED,
-        ]);
-
-        $this->assertDatabaseHas('inventory_reservations', [
-            'id' => $firstReconciliationReservation->id,
-            'status' => InventoryReservation::STATUS_RELEASED,
-        ]);
-
-        // The other sales item's reservation must remain untouched.
-        $this->assertDatabaseHas('inventory_reservations', [
-            'id' => $secondReservation->id,
-            'status' => InventoryReservation::STATUS_ACTIVE,
-            'quantity' => '3.0000',
-        ]);
-
-        $this->assertDatabaseCount('inventory_reservations', 3);
+    $this->assertDatabaseCount('inventory_reservations', 3);
 }
+
 
     public function test_it_rejects_releasing_reservations_for_an_item_from_another_sale(): void
     {

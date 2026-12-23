@@ -22,6 +22,7 @@ class Item extends Model
         'weight',
         'weight_uom_id',
         'tax_classification',
+        'default_supplier_id',
         'is_active',
     ];
 

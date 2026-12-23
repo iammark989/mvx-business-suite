@@ -137,16 +137,10 @@ class SalesController extends Controller
             $items->map(function ($item) use ($priceType) {
                 $sellingPrice = $item->prices->first()?->price;
 
-                $purchaseQty = (float) $item->purchase_qty;
-                $sellingQty = (float) $item->selling_qty;
-
-                $conversionRatio = (
-                    $item->purchase_uom_id === $item->selling_uom_id
-                    || $sellingQty <= 0
-                    || $purchaseQty <= 0
-                )
-                    ? 1
-                    : $purchaseQty / $sellingQty;
+                $conversionRatio = (int) $item->purchase_uom_id
+                    === (int) $item->selling_uom_id
+                        ? '1.0000'
+                        : (string) $item->purchase_conversion_qty;
 
                 return [
                     'id' => $item->id,
@@ -156,12 +150,17 @@ class SalesController extends Controller
                     'purchase_uom' => $item->purchaseUom,
                     'selling_uom' => $item->sellingUom,
 
-                    'purchase_qty' => $item->purchase_qty,
-                    'selling_qty' => $item->selling_qty,
+                    'purchase_conversion_qty' => $item->purchase_conversion_qty,
 
                     'conversion_ratio' => $conversionRatio,
 
                     'selling_price' => $sellingPrice,
+
+                    'purchase_price' => bcmul(
+                        (string) $sellingPrice,
+                        $conversionRatio,
+                        4
+                    ),
 
                     'price_type' => [
                         'id' => $priceType->id,

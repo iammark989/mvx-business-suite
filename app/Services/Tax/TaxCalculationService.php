@@ -76,6 +76,12 @@ class TaxCalculationService
             4
         );
 
+        if (bccomp($taxRate, '100.0000', 4) > 0) {
+            throw new InvalidArgumentException(
+                'Tax rate cannot exceed 100%.'
+            );
+        }
+
         if (bccomp($quantity, '0.0000', 4) <= 0) {
             throw new InvalidArgumentException(
                 'Quantity must be greater than zero.'

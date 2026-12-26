@@ -27,10 +27,10 @@ class ItemFactory extends Factory
             'purchase_uom_id' => Uom::factory(),
             'selling_uom_id' => Uom::factory(),
 
-            'purchase_qty' => 1,
-            'selling_qty' => 1,
+            'purchase_qty' => '1.0000',
+            'selling_qty' => '1.0000',
 
-            'weight_grams' => 0,
+            'weight_grams' => '0.0000',
 
             'tax_classification' => fake()->randomElement([
                 'VAT',

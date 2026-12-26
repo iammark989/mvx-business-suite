@@ -103,7 +103,6 @@ class SalesController extends Controller
             $validated['customer_id'] ?? null
         );
 
-        $customer = $resolved['customer'];
         $priceType = $resolved['priceType'];
 
         /*
@@ -137,10 +136,30 @@ class SalesController extends Controller
             $items->map(function ($item) use ($priceType) {
                 $sellingPrice = $item->prices->first()?->price;
 
-                $conversionRatio = (int) $item->purchase_uom_id
+                $purchaseQty = (string) $item->purchase_qty;
+                $sellingQty = (string) $item->selling_qty;
+
+                if (
+                    (int) $item->purchase_uom_id
                     === (int) $item->selling_uom_id
-                        ? '1.0000'
-                        : (string) $item->purchase_conversion_qty;
+                ) {
+                    $conversionRatio = '1.0000';
+                } else {
+                    if (
+                        bccomp($purchaseQty, '0.0000', 4) <= 0
+                        || bccomp($sellingQty, '0.0000', 4) <= 0
+                    ) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'item' => "Item {$item->item_number} has an invalid purchase or selling quantity conversion. Please correct the item setup before proceeding.",
+                        ]);
+                    }
+
+                    $conversionRatio = bcdiv(
+                        $sellingQty,
+                        $purchaseQty,
+                        4
+                    );
+                }
 
                 return [
                     'id' => $item->id,
@@ -150,7 +169,8 @@ class SalesController extends Controller
                     'purchase_uom' => $item->purchaseUom,
                     'selling_uom' => $item->sellingUom,
 
-                    'purchase_conversion_qty' => $item->purchase_conversion_qty,
+                    'purchase_qty' => $item->purchase_qty,
+                    'selling_qty' => $item->selling_qty,
 
                     'conversion_ratio' => $conversionRatio,
 

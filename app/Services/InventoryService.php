@@ -72,6 +72,271 @@ class InventoryService
     }
 
     /**
+     * Record a SALE movement against the reservation belonging to a sale item.
+     *
+     * The quantity must be expressed in the item's base selling UOM.
+     * A zero quantity does not create an inventory transaction.
+     */
+    public function recordReservedSaleMovement(
+        int $saleId,
+        int $saleItemId,
+        int $itemId,
+        int $warehouseId,
+        string $quantity,
+        string $referenceNumber,
+        User $actor,
+        ?string $transactionDate = null,
+        ?string $remarks = null,
+    ): ?InventoryTransaction {
+        if (! $actor->exists) {
+            throw ValidationException::withMessages([
+                'actor' => 'A valid authenticated user is required.',
+            ]);
+        }
+
+        $quantityScaled = $this->toScaledQuantity($quantity);
+        $normalizedQuantity = $this->fromScaledQuantity($quantityScaled);
+
+        return DB::transaction(function () use (
+            $saleId,
+            $saleItemId,
+            $itemId,
+            $warehouseId,
+            $quantityScaled,
+            $normalizedQuantity,
+            $referenceNumber,
+            $actor,
+            $transactionDate,
+            $remarks,
+        ) {
+            // Follow the inventory locking convention.
+            Warehouse::query()
+                ->lockForUpdate()
+                ->findOrFail($warehouseId);
+
+            $activeCount = PhysicalInventoryCount::query()
+                ->where('warehouse_id', $warehouseId)
+                ->where('status', 'IN_PROGRESS')
+                ->lockForUpdate()
+                ->first();
+
+            if ($activeCount) {
+                throw ValidationException::withMessages([
+                    'warehouse' => 'Sales confirmation is blocked because a physical inventory count is in progress for this warehouse.',
+                ]);
+            }
+
+            $item = Item::query()
+                ->lockForUpdate()
+                ->findOrFail($itemId);
+
+            InventoryStock::query()->firstOrCreate(
+                [
+                    'item_id' => $item->id,
+                    'warehouse_id' => $warehouseId,
+                ],
+                [
+                    'quantity' => '0.0000',
+                    'average_cost' => '0.0000',
+                    'inventory_value' => '0.0000',
+                ]
+            );
+
+            $stock = InventoryStock::query()
+                ->where('item_id', $item->id)
+                ->where('warehouse_id', $warehouseId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Lock all stock commitments for this item and warehouse.
+            $reservations = InventoryReservation::query()
+                ->where('item_id', $item->id)
+                ->where('warehouse_id', $warehouseId)
+                ->whereIn(
+                    'status',
+                    InventoryReservation::STOCK_COMMITMENT_STATUSES
+                )
+                ->orderBy('reserved_at')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            $ownReservations = $reservations->where(
+                'sale_item_id',
+                $saleItemId
+            );
+
+            if (
+                $ownReservations->contains(
+                    fn ($reservation) =>
+                        (int) $reservation->sale_id !== $saleId
+                )
+            ) {
+                throw ValidationException::withMessages([
+                    'sale_item' => 'The sale item reservation does not match the sale being confirmed.',
+                ]);
+            }
+
+            if (
+                $ownReservations->contains(
+                    fn ($reservation) =>
+                        $reservation->status
+                        === InventoryReservation::STATUS_RECONCILIATION_REQUIRED
+                )
+            ) {
+                throw ValidationException::withMessages([
+                    'sale_item' => 'This sale item requires reservation reconciliation before confirmation.',
+                ]);
+            }
+
+            $ownReservedQuantity = '0.0000';
+            $totalCommittedQuantity = '0.0000';
+
+            foreach ($reservations as $reservation) {
+                $totalCommittedQuantity = bcadd(
+                    $totalCommittedQuantity,
+                    (string) $reservation->quantity,
+                    4
+                );
+
+                if (
+                    (int) $reservation->sale_item_id === $saleItemId
+                    && (int) $reservation->sale_id === $saleId
+                    && $reservation->status
+                        === InventoryReservation::STATUS_ACTIVE
+                ) {
+                    $ownReservedQuantity = bcadd(
+                        $ownReservedQuantity,
+                        (string) $reservation->quantity,
+                        4
+                    );
+                }
+            }
+
+            if (
+                bccomp(
+                    $normalizedQuantity,
+                    $ownReservedQuantity,
+                    4
+                ) > 0
+            ) {
+                throw ValidationException::withMessages([
+                    'sale_item' => 'The fulfilled quantity exceeds this sale item’s active reservation.',
+                ]);
+            }
+
+            // Add back this sale item's own reservation when calculating
+            // the quantity it is allowed to consume.
+            $availableForThisSale = bcadd(
+                bcsub(
+                    (string) $stock->quantity,
+                    $totalCommittedQuantity,
+                    4
+                ),
+                $ownReservedQuantity,
+                4
+            );
+
+            if (
+                bccomp(
+                    $availableForThisSale,
+                    '0.0000',
+                    4
+                ) < 0
+            ) {
+                $availableForThisSale = '0.0000';
+            }
+
+            if (
+                bccomp(
+                    $normalizedQuantity,
+                    $availableForThisSale,
+                    4
+                ) > 0
+            ) {
+                throw ValidationException::withMessages([
+                    'sale_item' => 'The fulfilled quantity exceeds the stock available to this sale after protecting other reservations.',
+                ]);
+            }
+
+            // A zero fulfillment is valid, but it does not move inventory.
+            if ($quantityScaled === 0) {
+                return null;
+            }
+
+            $currentBalance = $this->toScaledQuantity(
+                (string) $stock->quantity
+            );
+
+            $newBalance = $currentBalance - $quantityScaled;
+
+            if ($newBalance < 0) {
+                throw ValidationException::withMessages([
+                    'sale_item' => 'The fulfilled quantity would result in negative stock.',
+                ]);
+            }
+
+            $averageCost = (string) $stock->average_cost;
+
+            if (bccomp($averageCost, '0.0000', 4) <= 0) {
+                throw ValidationException::withMessages([
+                    'sale_item' => 'Cannot issue inventory because this warehouse has no valid average cost.',
+                ]);
+            }
+
+            $totalCost = bcmul(
+                $normalizedQuantity,
+                $averageCost,
+                4
+            );
+
+            $newInventoryValue = bcsub(
+                (string) $stock->inventory_value,
+                $totalCost,
+                4
+            );
+
+            if (bccomp($newInventoryValue, '0.0000', 4) < 0) {
+                throw ValidationException::withMessages([
+                    'inventory_value' => 'The inventory value cannot become negative. Please review the warehouse inventory valuation.',
+                ]);
+            }
+
+            $newAverageCost = $averageCost;
+
+            if ($newBalance === 0) {
+                $newAverageCost = '0.0000';
+                $newInventoryValue = '0.0000';
+            }
+
+            $balanceAfter = $this->fromScaledQuantity($newBalance);
+
+            $stock->update([
+                'quantity' => $balanceAfter,
+                'average_cost' => $newAverageCost,
+                'inventory_value' => $newInventoryValue,
+            ]);
+
+            return InventoryTransaction::query()->create([
+                'item_id' => $item->id,
+                'warehouse_id' => $warehouseId,
+                'transaction_type' => 'SALE',
+                'reference_number' => $referenceNumber,
+                'quantity_in' => '0.0000',
+                'quantity_out' => $normalizedQuantity,
+                'unit_cost' => $averageCost,
+                'total_cost' => $totalCost,
+                'balance_after' => $balanceAfter,
+                'transaction_date' => $transactionDate
+                    ? Carbon::parse($transactionDate)
+                    : now(),
+                'created_by' => $actor->id,
+                'remarks' => $remarks ?? 'Sale confirmation',
+            ]);
+        }, 3);
+    }
+
+    /**
      * Record a variance movement specifically for physical inventory posting.
      *
      * This method does not allow the caller to choose an arbitrary transaction

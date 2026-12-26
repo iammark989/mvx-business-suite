@@ -9,6 +9,8 @@ use App\Models\PhysicalInventoryCount;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\User;
+use App\Models\InventoryTransaction;
+use App\Models\UnservedItem;
 use App\Models\Warehouse;
 use App\Services\Sales\SalesService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -98,6 +100,8 @@ class SalesServiceTest extends TestCase
             'item_id' => $item->id,
             'warehouse_id' => $warehouse->id,
             'quantity' => $quantity,
+            'average_cost' => '10.0000',
+            'inventory_value' => bcmul($quantity, '10.0000', 4),
         ]);
     }
 
@@ -490,4 +494,400 @@ class SalesServiceTest extends TestCase
 
         $this->assertNull($saleItem->fresh()->voided_at);
     }
+
+
+    public function test_it_fully_fulfills_a_sale_item_and_consumes_its_reservation(): void
+    {
+        $item = Item::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $user = User::factory()->create();
+
+        [$sale, $saleItem] = $this->createSaleWithItem(
+            $item,
+            $warehouse,
+            $user,
+            '5.0000',
+        );
+
+        $stock = $this->createStock($item, $warehouse, '10.0000');
+
+        $reservation = $this->createReservation(
+            $sale,
+            $saleItem,
+            $item,
+            '5.0000',
+        );
+
+        $this->salesService->confirmSale(
+            $sale->id,
+            [$saleItem->id => '5.0000'],
+            $user,
+        );
+
+        $this->assertSame('confirmed', $sale->fresh()->status);
+        $this->assertNotNull($sale->fresh()->confirmed_at);
+        $this->assertSame($user->id, $sale->fresh()->confirmed_by);
+
+        $this->assertSame('5.0000', $saleItem->fresh()->fulfilled_quantity);
+
+        $this->assertSame(
+            InventoryReservation::STATUS_CONSUMED,
+            $reservation->fresh()->status
+        );
+
+        $this->assertSame('5.0000', $stock->fresh()->quantity);
+
+        $this->assertDatabaseCount('inventory_transactions', 1);
+        $this->assertDatabaseCount('unserved_items', 0);
+    }
+
+    public function test_it_partially_fulfills_a_sale_item_and_records_unserved_quantity(): void
+    {
+        $item = Item::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $user = User::factory()->create();
+
+        [$sale, $saleItem] = $this->createSaleWithItem(
+            $item,
+            $warehouse,
+            $user,
+            '10.0000',
+        );
+
+        $stock = $this->createStock($item, $warehouse, '20.0000');
+
+        $reservation = $this->createReservation(
+            $sale,
+            $saleItem,
+            $item,
+            '10.0000',
+        );
+
+        $this->salesService->confirmSale(
+            $sale->id,
+            [$saleItem->id => '7.0000'],
+            $user,
+        );
+
+        $this->assertSame('confirmed', $sale->fresh()->status);
+        $this->assertSame('7.0000', $saleItem->fresh()->fulfilled_quantity);
+
+        // Only the fulfilled quantity is deducted.
+        $this->assertSame('13.0000', $stock->fresh()->quantity);
+
+        // The original reservation is consumed; unused reserved quantity
+        // must not remain committed after confirmation.
+        $this->assertSame(
+            InventoryReservation::STATUS_CONSUMED,
+            $reservation->fresh()->status
+        );
+
+        $unserved = UnservedItem::query()
+            ->where('sale_item_id', $saleItem->id)
+            ->firstOrFail();
+
+        $this->assertSame('10.0000', $unserved->requested_quantity);
+        $this->assertSame('7.0000', $unserved->served_quantity);
+        $this->assertSame('3.0000', $unserved->unserved_quantity);
+        $this->assertSame(UnservedItem::STATUS_OPEN, $unserved->status);
+        $this->assertSame('stock_shortage', $unserved->reason_code);
+
+        $this->assertDatabaseCount('inventory_transactions', 1);
+    }
+
+    public function test_it_allows_zero_fulfillment_and_records_the_full_quantity_as_unserved(): void
+    {
+        $item = Item::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $user = User::factory()->create();
+
+        [$sale, $saleItem] = $this->createSaleWithItem(
+            $item,
+            $warehouse,
+            $user,
+            '5.0000',
+        );
+
+        $stock = $this->createStock($item, $warehouse, '10.0000');
+
+        $reservation = $this->createReservation(
+            $sale,
+            $saleItem,
+            $item,
+            '5.0000',
+        );
+
+        $this->salesService->confirmSale(
+            $sale->id,
+            [$saleItem->id => '0.0000'],
+            $user,
+        );
+
+        $this->assertSame('confirmed', $sale->fresh()->status);
+        $this->assertSame('0.0000', $saleItem->fresh()->fulfilled_quantity);
+
+        // Zero fulfillment must not deduct physical stock.
+        $this->assertSame('10.0000', $stock->fresh()->quantity);
+
+        $this->assertSame(
+            InventoryReservation::STATUS_RELEASED,
+            $reservation->fresh()->status
+        );
+
+        $unserved = UnservedItem::query()
+            ->where('sale_item_id', $saleItem->id)
+            ->firstOrFail();
+
+        $this->assertSame('5.0000', $unserved->requested_quantity);
+        $this->assertSame('0.0000', $unserved->served_quantity);
+        $this->assertSame('5.0000', $unserved->unserved_quantity);
+        $this->assertSame('stock_shortage', $unserved->reason_code);
+
+        $this->assertDatabaseCount('inventory_transactions', 0);
+    }
+
+
+    public function test_it_rejects_fulfillment_exceeding_the_active_reservation(): void
+    {
+        $item = Item::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $user = User::factory()->create();
+
+        [$sale, $saleItem] = $this->createSaleWithItem(
+            $item,
+            $warehouse,
+            $user,
+            '5.0000',
+        );
+
+        $this->createStock($item, $warehouse, '10.0000');
+
+        $reservation = $this->createReservation(
+            $sale,
+            $saleItem,
+            $item,
+            '3.0000',
+        );
+
+        try {
+            $this->salesService->confirmSale(
+                $sale->id,
+                [$saleItem->id => '5.0000'],
+                $user,
+            );
+
+            $this->fail('Expected fulfillment exceeding reservation to be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('sale_item', $exception->errors());
+        }
+
+        $this->assertSame('10.0000', InventoryStock::query()
+            ->where('item_id', $item->id)
+            ->where('warehouse_id', $warehouse->id)
+            ->firstOrFail()->quantity);
+
+        $this->assertSame(
+            InventoryReservation::STATUS_ACTIVE,
+            $reservation->fresh()->status
+        );
+
+        $this->assertSame('draft', $sale->fresh()->status);
+        $this->assertDatabaseCount('inventory_transactions', 0);
+    }
+
+    public function test_it_rejects_confirmation_when_a_reservation_requires_reconciliation(): void
+    {
+        $item = Item::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $user = User::factory()->create();
+
+        [$sale, $saleItem] = $this->createSaleWithItem(
+            $item,
+            $warehouse,
+            $user,
+            '5.0000',
+        );
+
+        $this->createStock($item, $warehouse, '10.0000');
+
+        $reservation = $this->createReservation(
+            $sale,
+            $saleItem,
+            $item,
+            '5.0000',
+            InventoryReservation::STATUS_RECONCILIATION_REQUIRED,
+        );
+
+        try {
+            $this->salesService->confirmSale(
+                $sale->id,
+                [$saleItem->id => '5.0000'],
+                $user,
+            );
+
+            $this->fail('Expected reconciliation-required reservation to be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('sale_item', $exception->errors());
+        }
+
+        $this->assertSame('draft', $sale->fresh()->status);
+
+        $this->assertSame(
+            InventoryReservation::STATUS_RECONCILIATION_REQUIRED,
+            $reservation->fresh()->status
+        );
+
+        $this->assertDatabaseCount('inventory_transactions', 0);
+    }
+
+    public function test_it_blocks_sale_confirmation_during_an_active_physical_inventory_count(): void
+    {
+        $item = Item::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $user = User::factory()->create();
+
+        [$sale, $saleItem] = $this->createSaleWithItem(
+            $item,
+            $warehouse,
+            $user,
+            '5.0000',
+        );
+
+        $this->createStock($item, $warehouse, '10.0000');
+
+        $reservation = $this->createReservation(
+            $sale,
+            $saleItem,
+            $item,
+            '5.0000',
+        );
+
+        PhysicalInventoryCount::query()->create([
+            'count_number' => 'PIC-' . fake()->unique()->numerify('######'),
+            'warehouse_id' => $warehouse->id,
+            'status' => 'IN_PROGRESS',
+            'count_date' => now(),
+            'created_by' => $user->id,
+        ]);
+
+        try {
+            $this->salesService->confirmSale(
+                $sale->id,
+                [$saleItem->id => '5.0000'],
+                $user,
+            );
+
+            $this->fail('Expected active physical inventory count to block confirmation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('warehouse', $exception->errors());
+        }
+
+        $this->assertSame('draft', $sale->fresh()->status);
+
+        $this->assertSame(
+            InventoryReservation::STATUS_ACTIVE,
+            $reservation->fresh()->status
+        );
+
+        $this->assertDatabaseCount('inventory_transactions', 0);
+    }
+
+    public function test_it_rolls_back_all_sale_inventory_changes_when_one_item_fails(): void
+    {
+        $warehouse = Warehouse::factory()->create();
+        $user = User::factory()->create();
+
+        $firstItem = Item::factory()->create();
+        $secondItem = Item::factory()->create();
+
+        [$sale, $firstSaleItem] = $this->createSaleWithItem(
+            $firstItem,
+            $warehouse,
+            $user,
+            '2.0000',
+        );
+
+        $secondSaleItem = SaleItem::query()->create([
+            'sale_id' => $sale->id,
+            'item_id' => $secondItem->id,
+            'item_number' => $secondItem->item_number,
+            'description' => $secondItem->description,
+            'uom_id' => $secondItem->selling_uom_id,
+            'quantity' => '5.0000',
+            'uom_conversion' => '1.0000',
+            'unit_price' => '100.0000',
+            'discount_amount' => '0.00',
+            'tax_classification' => $secondItem->tax_classification,
+            'tax_rate' => '12.0000',
+            'taxable_amount' => '500.00',
+            'tax_amount' => '60.00',
+            'line_total' => '560.00',
+            'fulfilled_quantity' => '0.0000',
+        ]);
+
+        $firstStock = $this->createStock(
+            $firstItem,
+            $warehouse,
+            '10.0000',
+        );
+
+        $secondStock = $this->createStock(
+            $secondItem,
+            $warehouse,
+            '10.0000',
+        );
+
+        $firstReservation = $this->createReservation(
+            $sale,
+            $firstSaleItem,
+            $firstItem,
+            '2.0000',
+        );
+
+        $secondReservation = $this->createReservation(
+            $sale,
+            $secondSaleItem,
+            $secondItem,
+            '3.0000',
+        );
+
+        try {
+            $this->salesService->confirmSale(
+                $sale->id,
+                [
+                    $firstSaleItem->id => '2.0000',
+                    $secondSaleItem->id => '5.0000',
+                ],
+                $user,
+            );
+
+            $this->fail('Expected the second item to fail reservation validation.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('sale_item', $exception->errors());
+        }
+
+        // The first item's successful deduction must also roll back.
+        $this->assertSame('10.0000', $firstStock->fresh()->quantity);
+        $this->assertSame('10.0000', $secondStock->fresh()->quantity);
+
+        $this->assertSame(
+            InventoryReservation::STATUS_ACTIVE,
+            $firstReservation->fresh()->status
+        );
+
+        $this->assertSame(
+            InventoryReservation::STATUS_ACTIVE,
+            $secondReservation->fresh()->status
+        );
+
+        $this->assertSame('0.0000', $firstSaleItem->fresh()->fulfilled_quantity);
+        $this->assertSame('0.0000', $secondSaleItem->fresh()->fulfilled_quantity);
+
+        $this->assertSame('draft', $sale->fresh()->status);
+
+        $this->assertDatabaseCount('inventory_transactions', 0);
+        $this->assertDatabaseCount('unserved_items', 0);
+    }
+
+
 }

@@ -11,6 +11,9 @@ use App\Models\SaleItem;
 use App\Models\SalesNumberSequence;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Models\InventoryReservation;
+use App\Models\UnservedItem;
+use App\Services\InventoryService;
 use App\Services\Inventory\InventoryReservationService;
 use App\Services\Tax\TaxCalculationService;
 use Carbon\CarbonImmutable;
@@ -27,6 +30,7 @@ class SalesService
     public function __construct(
         private readonly InventoryReservationService $inventoryReservationService,
         private readonly TaxCalculationService $taxCalculationService,
+        private readonly InventoryService $inventoryService,
     ) {}
 
     /**
@@ -193,24 +197,35 @@ class SalesService
                 }
 
                 /*
-                 * Determine the selected UOM and conversion ratio.
-                 *
-                 * Selling UOM is the base UOM used by inventory reservations.
-                 */
+                |--------------------------------------------------------------------------
+                | Determine the selected UOM and conversion ratio.
+                |--------------------------------------------------------------------------
+                |
+                | Selling UOM is the base UOM used by inventory reservations.
+                |
+                */
+
                 if ($uomId === (int) $item->selling_uom_id) {
                     $conversionRatio = '1.0000';
                 } elseif ($uomId === (int) $item->purchase_uom_id) {
-                    $conversionRatio = (int) $item->purchase_uom_id
-                        === (int) $item->selling_uom_id
-                            ? '1.0000'
-                            : (string) $item->purchase_conversion_qty;
+                    $purchaseQty = (string) $item->purchase_qty;
+                    $sellingQty = (string) $item->selling_qty;
 
-                    if (bccomp($conversionRatio, '0.0000', 4) <= 0) {
+                    if (
+                        bccomp($purchaseQty, '0.0000', 4) <= 0
+                        || bccomp($sellingQty, '0.0000', 4) <= 0
+                    ) {
                         throw ValidationException::withMessages([
                             "items.{$index}.uom_id" =>
-                                'The purchase UOM conversion quantity must be greater than zero.',
+                                'The item UOM conversion quantities must be greater than zero.',
                         ]);
                     }
+
+                    $conversionRatio = bcdiv(
+                        $sellingQty,
+                        $purchaseQty,
+                        4
+                    );
                 } else {
                     throw ValidationException::withMessages([
                         "items.{$index}.uom_id" =>
@@ -486,6 +501,346 @@ class SalesService
         $roundedValue = bcadd($scaledValue, '0.5', 0);
 
         return bcdiv($roundedValue, $factor, $scale);
+    }
+
+    /**
+     * Confirm a draft sale using the actual fulfilled quantity of each item.
+     *
+     * Inventory reservations are consumed or released according to actual
+     * fulfillment. Unserved quantities are preserved for later resolution.
+     */
+    public function confirmSale(
+        int $saleId,
+        array $fulfilledQuantities,
+        User $actor
+    ): Sale {
+        if (! $actor->exists) {
+            throw ValidationException::withMessages([
+                'actor' => 'A valid authenticated user is required to confirm a sale.',
+            ]);
+        }
+
+        // Read the warehouse ID first so we can follow warehouse-first locking.
+        $initialSale = Sale::query()->findOrFail($saleId);
+
+        return DB::transaction(function () use (
+            $saleId,
+            $fulfilledQuantities,
+            $actor,
+            $initialSale
+        ) {
+            $warehouse = Warehouse::query()
+                ->lockForUpdate()
+                ->findOrFail($initialSale->warehouse_id);
+
+            $activeCount = \App\Models\PhysicalInventoryCount::query()
+                ->where('warehouse_id', $warehouse->id)
+                ->where('status', 'IN_PROGRESS')
+                ->lockForUpdate()
+                ->first();
+
+            if ($activeCount) {
+                throw ValidationException::withMessages([
+                    'warehouse' => 'Sales confirmation is blocked because a physical inventory count is in progress for this warehouse.',
+                ]);
+            }
+
+            $sale = Sale::query()
+                ->whereKey($saleId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ((int) $sale->warehouse_id !== (int) $warehouse->id) {
+                throw ValidationException::withMessages([
+                    'sale' => 'The sale warehouse changed during confirmation. Please retry.',
+                ]);
+            }
+
+            if ($sale->status !== 'draft') {
+                throw ValidationException::withMessages([
+                    'sale' => 'Only draft sales can be confirmed.',
+                ]);
+            }
+
+            $saleItems = SaleItem::query()
+                ->where('sale_id', $sale->id)
+                ->whereNull('voided_at')
+                ->orderBy('item_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($saleItems->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'sale' => 'A sale must contain at least one active item before confirmation.',
+                ]);
+            }
+
+            /*
+            * Validate the submitted fulfillment item IDs.
+            * Every active sale item must have an explicit fulfillment quantity.
+            */
+            $expectedIds = $saleItems
+                ->pluck('id')
+                ->map(fn ($id) => (string) $id)
+                ->sort()
+                ->values()
+                ->all();
+
+            $submittedIds = collect(array_keys($fulfilledQuantities))
+                ->map(fn ($id) => (string) $id)
+                ->sort()
+                ->values()
+                ->all();
+
+            if ($expectedIds !== $submittedIds) {
+                throw ValidationException::withMessages([
+                    'fulfilled_quantities' => 'A fulfillment quantity must be provided for every active sale item, and no unrelated sale item may be submitted.',
+                ]);
+            }
+
+            $fullyFulfilledCount = 0;
+            $zeroFulfilledCount = 0;
+
+            foreach ($saleItems as $saleItem) {
+                $inputQuantity = $fulfilledQuantities[$saleItem->id]
+                    ?? $fulfilledQuantities[(string) $saleItem->id]
+                    ?? null;
+
+                if (
+                    ! is_string($inputQuantity)
+                    && ! is_int($inputQuantity)
+                    && ! is_float($inputQuantity)
+                ) {
+                    throw ValidationException::withMessages([
+                        'sale_item' => 'Each fulfilled quantity must be a valid non-negative number with up to four decimal places.',
+                    ]);
+                }
+
+                $inputQuantity = trim((string) $inputQuantity);
+
+                if (! preg_match('/^\d{1,11}(\.\d{1,4})?$/', $inputQuantity)) {
+                    throw ValidationException::withMessages([
+                        'sale_item' => 'Each fulfilled quantity must be a valid non-negative number with up to four decimal places.',
+                    ]);
+                }
+
+                [$whole, $decimal] = array_pad(
+                    explode('.', $inputQuantity, 2),
+                    2,
+                    ''
+                );
+
+                $fulfilledQuantity = $whole . '.'
+                    . str_pad($decimal, 4, '0');
+
+                $orderedQuantity = (string) $saleItem->quantity;
+
+                if (
+                    bccomp(
+                        $fulfilledQuantity,
+                        $orderedQuantity,
+                        4
+                    ) > 0
+                ) {
+                    throw ValidationException::withMessages([
+                        'sale_item' => 'The fulfilled quantity cannot exceed the ordered quantity.',
+                    ]);
+                }
+
+                /*
+                * Convert selected sales UOM quantities into base selling UOM.
+                */
+                $conversionRatio = (string) $saleItem->uom_conversion;
+
+                if (bccomp($conversionRatio, '0.0000', 4) <= 0) {
+                    throw ValidationException::withMessages([
+                        'sale_item' => 'The sales item has an invalid UOM conversion ratio.',
+                    ]);
+                }
+
+                $requestedBaseQuantity = bcmul(
+                    $orderedQuantity,
+                    $conversionRatio,
+                    4
+                );
+
+                $fulfilledBaseQuantity = bcmul(
+                    $fulfilledQuantity,
+                    $conversionRatio,
+                    4
+                );
+
+                /*
+                * Lock and inspect this sale item's reservations.
+                */
+                $reservations = InventoryReservation::query()
+                    ->where('sale_id', $sale->id)
+                    ->where('sale_item_id', $saleItem->id)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
+
+                if (
+                    $reservations->contains(
+                        fn ($reservation) =>
+                            $reservation->status
+                            === InventoryReservation::STATUS_RECONCILIATION_REQUIRED
+                    )
+                ) {
+                    throw ValidationException::withMessages([
+                        'sale_item' => 'This sale item requires reservation reconciliation before confirmation.',
+                    ]);
+                }
+
+                $activeReservations = $reservations->where(
+                    'status',
+                    InventoryReservation::STATUS_ACTIVE
+                );
+
+                $reservedBaseQuantity = '0.0000';
+
+                foreach ($activeReservations as $reservation) {
+                    $reservedBaseQuantity = bcadd(
+                        $reservedBaseQuantity,
+                        (string) $reservation->quantity,
+                        4
+                    );
+                }
+
+                if (
+                    bccomp(
+                        $fulfilledBaseQuantity,
+                        $reservedBaseQuantity,
+                        4
+                    ) > 0
+                ) {
+                    throw ValidationException::withMessages([
+                        'sale_item' => 'The fulfilled quantity exceeds this sale item’s active reservation.',
+                    ]);
+                }
+
+                /*
+                * Deduct only the actual fulfilled quantity.
+                *
+                * This method also protects reservations belonging to other sales.
+                * It is called for zero fulfillment too, so the active PIC check
+                * and reservation validation are still enforced.
+                */
+                $this->inventoryService->recordReservedSaleMovement(
+                    saleId: $sale->id,
+                    saleItemId: $saleItem->id,
+                    itemId: $saleItem->item_id,
+                    warehouseId: $sale->warehouse_id,
+                    quantity: $fulfilledBaseQuantity,
+                    referenceNumber: $sale->sales_number,
+                    actor: $actor,
+                    transactionDate: $sale->sales_date->toDateString(),
+                    remarks: 'Sale confirmation',
+                );
+
+                /*
+                * Store actual fulfilled quantity in the sales item's selected UOM.
+                */
+                $saleItem->update([
+                    'fulfilled_quantity' => $fulfilledQuantity,
+                ]);
+
+                /*
+                * Close this sale item's active reservation commitments.
+                *
+                * Positive fulfillment consumes the reservation.
+                * Zero fulfillment releases it.
+                */
+                $reservationStatus = bccomp(
+                    $fulfilledBaseQuantity,
+                    '0.0000',
+                    4
+                ) > 0
+                    ? InventoryReservation::STATUS_CONSUMED
+                    : InventoryReservation::STATUS_RELEASED;
+
+                foreach ($activeReservations as $reservation) {
+                    $reservation->update([
+                        'status' => $reservationStatus,
+                        $reservationStatus === InventoryReservation::STATUS_CONSUMED
+                            ? 'consumed_at'
+                            : 'released_at' => now(),
+                    ]);
+                }
+
+                /*
+                * Record any unserved quantity in the base selling UOM.
+                */
+                $unservedBaseQuantity = bcsub(
+                    $requestedBaseQuantity,
+                    $fulfilledBaseQuantity,
+                    4
+                );
+
+                if (bccomp($unservedBaseQuantity, '0.0000', 4) > 0) {
+                    UnservedItem::query()->create([
+                        'sale_id' => $sale->id,
+                        'sale_item_id' => $saleItem->id,
+                        'item_id' => $saleItem->item_id,
+                        'warehouse_id' => $sale->warehouse_id,
+                        'base_uom_id' => $saleItem->item->selling_uom_id
+                            ?? Item::query()
+                                ->whereKey($saleItem->item_id)
+                                ->value('selling_uom_id'),
+                        'requested_quantity' => $requestedBaseQuantity,
+                        'served_quantity' => $fulfilledBaseQuantity,
+                        'unserved_quantity' => $unservedBaseQuantity,
+                        'reason_code' => 'stock_shortage',
+                        'status' => UnservedItem::STATUS_OPEN,
+                        'created_by' => $actor->id,
+                    ]);
+                }
+
+                if (
+                    bccomp(
+                        $fulfilledQuantity,
+                        $orderedQuantity,
+                        4
+                    ) === 0
+                ) {
+                    $fullyFulfilledCount++;
+                }
+
+                if (bccomp($fulfilledQuantity, '0.0000', 4) === 0) {
+                    $zeroFulfilledCount++;
+                }
+            }
+
+            /*
+            * Determine the overall fulfillment status.
+            */
+            if ($fullyFulfilledCount === $saleItems->count()) {
+                $fulfillmentStatus = 'fulfilled';
+            } elseif ($zeroFulfilledCount === $saleItems->count()) {
+                $fulfillmentStatus = 'unfulfilled';
+            } else {
+                $fulfillmentStatus = 'partially_fulfilled';
+            }
+
+            $sale->update([
+                'status' => 'confirmed',
+                'confirmed_by' => $actor->id,
+                'confirmed_at' => now(),
+                'fulfillment_status' => $fulfillmentStatus,
+            ]);
+
+            return $sale->fresh([
+                'customer',
+                'warehouse',
+                'priceType',
+                'items.item',
+                'items.uom',
+                'items.taxConfiguration',
+                'inventoryReservations',
+                'unservedItems',
+            ]);
+        }, 3);
     }
 
     /**

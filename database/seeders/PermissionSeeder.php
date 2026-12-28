@@ -142,6 +142,10 @@ class PermissionSeeder extends Seeder
             'sales-orders.update',
             'sales-orders.finalize',
 
+            // Unserved Items
+            'unserved-items.view',
+            'unserved-items.fulfill',
+
             // Accounting
             'accounting.view',
             'accounting.manage',
@@ -273,6 +277,10 @@ class PermissionSeeder extends Seeder
                 'sales-orders.update',
                 'sales-orders.finalize',
 
+                // Unserved Items
+                'unserved-items.view',
+                'unserved-items.fulfill',                
+
                 // Inventory
                 'inventory.view',
                 'inventory.adjust',
@@ -379,6 +387,10 @@ class PermissionSeeder extends Seeder
                 'sales-orders.update',
                 'sales-orders.finalize',
 
+                // Unserved Items
+                'unserved-items.view',
+                'unserved-items.fulfill',                
+
                 // Inventory
                 'inventory.view',
                 'inventory.adjust',
@@ -427,6 +439,8 @@ class PermissionSeeder extends Seeder
 
                 // Sales
                 'sales-orders.view',
+
+                'unserved-items.view',
 
                 'tax-configurations.view',
                 'tax-configurations.create',
@@ -488,6 +502,8 @@ class PermissionSeeder extends Seeder
                 'sales-orders.update',
                 'sales-orders.finalize',
 
+                'unserved-items.view',
+
                 'reports.view',
             ],
 
@@ -516,6 +532,10 @@ class PermissionSeeder extends Seeder
                 'inventory.view',
                 'inventory.adjust',
                 'inventory.transfer',
+
+                // Unserved Items
+                'unserved-items.view',
+                'unserved-items.fulfill',
 
 
                 'opening-inventories.view',

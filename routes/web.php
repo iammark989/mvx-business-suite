@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\PurchaseOrderController;
 use App\Http\Controllers\Admin\SalesController;
 use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\Admin\TaxConfigurationController;
+use App\Http\Controllers\Admin\UnservedItemController;
 use App\Http\Controllers\Admin\UomController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WarehouseController;
@@ -670,6 +671,15 @@ Route::middleware(['auth', 'verified'])
                     ->middleware('can:sales-orders.update')
                     ->name('update');
             });
+
+            // Unserved Items
+            Route::prefix('unserved-items')
+                ->name('unserved-items.')
+                ->group(function () {
+                    Route::get('/', [UnservedItemController::class, 'index'])
+                        ->middleware('can:unserved-items.view')
+                        ->name('index');
+                });
             
 
             

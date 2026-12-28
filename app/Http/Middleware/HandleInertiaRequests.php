@@ -117,6 +117,10 @@ class HandleInertiaRequests extends Middleware
                         'sales-orders.create',
                         'sales-orders.update',
                         'sales-orders.finalize',
+
+                        // Unserved Items
+                        'unserved-items.view',
+                        'unserved-items.fulfill',
                         
                         // Inventory
                         'inventory.view',

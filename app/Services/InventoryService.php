@@ -9,6 +9,7 @@ use App\Models\Warehouse;
 use App\Models\PhysicalInventoryCount;
 use App\Models\PhysicalInventoryCountItem;
 use Carbon\Carbon;
+use App\Models\UnservedItem;
 use App\Models\InventoryReservation;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -335,6 +336,101 @@ class InventoryService
             ]);
         }, 3);
     }
+
+
+    /**
+     * Record an additional SALE movement for an open unserved item.
+     *
+     * This movement does not consume the original sale reservation.
+     * Existing stock commitments remain protected.
+     */
+    public function recordUnservedSaleMovement(
+        UnservedItem $unservedItem,
+        string $quantity,
+        User $actor,
+        ?string $transactionDate = null,
+        ?string $remarks = null,
+    ): InventoryTransaction {
+        if (! $actor->exists) {
+            throw new AuthorizationException(
+                'A valid authenticated user is required to fulfill an unserved item.'
+            );
+        }
+
+        $quantityScaled = $this->toScaledQuantity($quantity);
+        $normalizedQuantity = $this->fromScaledQuantity($quantityScaled);
+
+        return DB::transaction(function () use (
+            $unservedItem,
+            $quantityScaled,
+            $normalizedQuantity,
+            $actor,
+            $transactionDate,
+            $remarks,
+        ) {
+            // Lock the warehouse first to follow the inventory locking convention.
+            Warehouse::query()
+                ->lockForUpdate()
+                ->findOrFail($unservedItem->warehouse_id);
+
+            // Reload and lock the actual unserved record.
+            $record = UnservedItem::query()
+                ->lockForUpdate()
+                ->findOrFail($unservedItem->id);
+
+            if (
+                (int) $record->warehouse_id !== (int) $unservedItem->warehouse_id
+            ) {
+                throw ValidationException::withMessages([
+                    'unserved_item' => 'The unserved item warehouse has changed. Please reload the record.',
+                ]);
+            }
+
+            if ($record->status !== UnservedItem::STATUS_OPEN) {
+                throw ValidationException::withMessages([
+                    'unserved_item' => 'Only open unserved items can receive additional fulfillment.',
+                ]);
+            }
+
+            if (bccomp((string) $record->unserved_quantity, '0.0000', 4) <= 0) {
+                throw ValidationException::withMessages([
+                    'unserved_item' => 'This unserved item has no outstanding quantity.',
+                ]);
+            }
+
+            if (
+                bccomp(
+                    $normalizedQuantity,
+                    (string) $record->unserved_quantity,
+                    4
+                ) > 0
+            ) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'The fulfillment quantity exceeds the outstanding unserved quantity.',
+                ]);
+            }
+
+            // Reuse the existing inventory movement implementation.
+            // SALE movements are allowed internally, but remain blocked
+            // through the generic public recordMovement() method.
+            return $this->recordMovementInternal(
+                itemId: $record->item_id,
+                warehouseId: $record->warehouse_id,
+                transactionType: 'SALE',
+                direction: 'OUT',
+                quantity: $normalizedQuantity,
+                referenceNumber: 'UNSERVED-' . $record->id,
+                createdBy: $actor->id,
+                remarks: $remarks
+                    ?? "Additional fulfillment for sale #{$record->sale_id}, unserved item #{$record->id}.",
+                transactionDate: $transactionDate,
+                unitCost: null,
+                fallbackUnitCost: null,
+                physicalInventoryCountId: null,
+            );
+        }, 3);
+    }
+
 
     /**
      * Record a variance movement specifically for physical inventory posting.
@@ -939,4 +1035,6 @@ class InventoryService
             $quantity % 10000
         );
     }
+
+    
 }

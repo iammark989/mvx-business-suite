@@ -6,6 +6,12 @@ use App\Models\InventoryStock;
 use App\Models\InventoryTransaction;
 use App\Models\Item;
 use App\Models\Warehouse;
+use App\Models\PhysicalInventoryCount;
+use App\Models\InventoryReservation;
+use App\Models\Sale;
+use App\Models\SaleItem;
+use App\Models\UnservedItem;
+use App\Models\User;
 use App\Services\InventoryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -316,4 +322,344 @@ class InventoryServiceTest extends TestCase
 
         $this->assertDatabaseCount('inventory_transactions', 1);
     }
+
+
+    private function createUnservedItem(
+        Item $item,
+        Warehouse $warehouse,
+        User $user,
+        string $requested = '5.0000',
+        string $served = '2.0000',
+        string $unserved = '3.0000',
+    ): array {
+        $sale = Sale::query()->create([
+            'sales_number' => 'SO-' . fake()->unique()->numerify('######'),
+            'warehouse_id' => $warehouse->id,
+            'sales_date' => now()->toDateString(),
+            'status' => 'confirmed',
+            'delivery_type' => 'separate',
+            'created_by' => $user->id,
+            'subtotal' => '500.00',
+            'discount_amount' => '0.00',
+            'tax_amount' => '60.00',
+            'grand_total' => '560.00',
+        ]);
+
+        $saleItem = SaleItem::query()->create([
+            'sale_id' => $sale->id,
+            'item_id' => $item->id,
+            'item_number' => $item->item_number,
+            'description' => $item->description,
+            'uom_id' => $item->selling_uom_id,
+            'quantity' => $requested,
+            'uom_conversion' => '1.0000',
+            'unit_price' => '100.0000',
+            'discount_amount' => '0.00',
+            'tax_classification' => $item->tax_classification,
+            'tax_rate' => '12.0000',
+            'taxable_amount' => '500.00',
+            'tax_amount' => '60.00',
+            'line_total' => '560.00',
+            'fulfilled_quantity' => $served,
+        ]);
+
+        $unservedItem = UnservedItem::query()->create([
+            'sale_id' => $sale->id,
+            'sale_item_id' => $saleItem->id,
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+            'base_uom_id' => $item->selling_uom_id,
+            'requested_quantity' => $requested,
+            'served_quantity' => $served,
+            'unserved_quantity' => $unserved,
+            'reason_code' => 'stock_shortage',
+            'status' => UnservedItem::STATUS_OPEN,
+            'created_by' => $user->id,
+        ]);
+
+        return [$sale, $saleItem, $unservedItem];
+    }
+
+
+    public function test_it_records_an_additional_unserved_sale_movement(): void
+    {
+        $item = Item::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $user = User::factory()->create();
+
+        [, , $unservedItem] = $this->createUnservedItem(
+            $item,
+            $warehouse,
+            $user,
+        );
+
+        $stock = $this->createStock(
+            $item,
+            $warehouse,
+            '10.0000',
+            '12.5000',
+        );
+
+        // The original reservation has already been consumed.
+        $reservation = $this->createReservation(
+            $unservedItem->sale,
+            $unservedItem->saleItem,
+            $item,
+            '2.0000',
+            InventoryReservation::STATUS_CONSUMED,
+        );
+
+        $transaction = app(InventoryService::class)
+            ->recordUnservedSaleMovement(
+                $unservedItem,
+                '2.0000',
+                $user,
+            );
+
+        $this->assertSame('8.0000', $stock->fresh()->quantity);
+        $this->assertSame('100.0000', $stock->fresh()->inventory_value);
+
+        $this->assertSame('SALE', $transaction->transaction_type);
+        $this->assertSame('UNSERVED-' . $unservedItem->id, $transaction->reference_number);
+        $this->assertSame('2.0000', $transaction->quantity_out);
+        $this->assertSame('0.0000', $transaction->quantity_in);
+        $this->assertSame('12.5000', $transaction->unit_cost);
+        $this->assertSame('25.0000', $transaction->total_cost);
+        $this->assertSame('8.0000', $transaction->balance_after);
+
+        // InventoryService must not update the unserved record itself.
+        $this->assertSame('2.0000', $unservedItem->fresh()->served_quantity);
+        $this->assertSame('3.0000', $unservedItem->fresh()->unserved_quantity);
+        $this->assertSame(UnservedItem::STATUS_OPEN, $unservedItem->fresh()->status);
+
+        // The original reservation remains unchanged.
+        $this->assertSame(
+            InventoryReservation::STATUS_CONSUMED,
+            $reservation->fresh()->status
+        );
+
+        $this->assertDatabaseCount('inventory_transactions', 1);
+    }
+
+    public function test_it_rejects_unserved_fulfillment_exceeding_outstanding_quantity(): void
+    {
+        $item = Item::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $user = User::factory()->create();
+
+        [, , $unservedItem] = $this->createUnservedItem(
+            $item,
+            $warehouse,
+            $user,
+        );
+
+        $stock = $this->createStock($item, $warehouse);
+
+        try {
+            app(InventoryService::class)->recordUnservedSaleMovement(
+                $unservedItem,
+                '4.0000',
+                $user,
+            );
+
+            $this->fail('Expected fulfillment exceeding outstanding quantity to be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quantity', $exception->errors());
+        }
+
+        $this->assertSame('10.0000', $stock->fresh()->quantity);
+        $this->assertDatabaseCount('inventory_transactions', 0);
+    }
+
+    public function test_it_protects_other_active_reservations_during_unserved_fulfillment(): void
+    {
+        $item = Item::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $user = User::factory()->create();
+
+        [$sale, $saleItem, $unservedItem] = $this->createUnservedItem(
+            $item,
+            $warehouse,
+            $user,
+        );
+
+        $stock = $this->createStock($item, $warehouse, '10.0000');
+
+        $reservation = $this->createReservation(
+            $sale,
+            $saleItem,
+            $item,
+            '8.0000',
+            InventoryReservation::STATUS_ACTIVE,
+        );
+
+        try {
+            app(InventoryService::class)->recordUnservedSaleMovement(
+                $unservedItem,
+                '3.0000',
+                $user,
+            );
+
+            $this->fail('Expected active reservations to protect committed stock.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quantity', $exception->errors());
+        }
+
+        $this->assertSame('10.0000', $stock->fresh()->quantity);
+
+        $this->assertSame(
+            InventoryReservation::STATUS_ACTIVE,
+            $reservation->fresh()->status
+        );
+
+        $this->assertDatabaseCount('inventory_transactions', 0);
+    }
+
+    public function test_it_protects_reconciliation_required_reservations_during_unserved_fulfillment(): void
+    {
+        $item = Item::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $user = User::factory()->create();
+
+        [$sale, $saleItem, $unservedItem] = $this->createUnservedItem(
+            $item,
+            $warehouse,
+            $user,
+        );
+
+        $stock = $this->createStock($item, $warehouse, '10.0000');
+
+        $reservation = $this->createReservation(
+            $sale,
+            $saleItem,
+            $item,
+            '8.0000',
+            InventoryReservation::STATUS_RECONCILIATION_REQUIRED,
+        );
+
+        try {
+            app(InventoryService::class)->recordUnservedSaleMovement(
+                $unservedItem,
+                '3.0000',
+                $user,
+            );
+
+            $this->fail('Expected reconciliation-required reservations to protect committed stock.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quantity', $exception->errors());
+        }
+
+        $this->assertSame('10.0000', $stock->fresh()->quantity);
+
+        $this->assertSame(
+            InventoryReservation::STATUS_RECONCILIATION_REQUIRED,
+            $reservation->fresh()->status
+        );
+
+        $this->assertDatabaseCount('inventory_transactions', 0);
+    }
+
+    public function test_it_blocks_unserved_fulfillment_during_an_active_physical_inventory_count(): void
+    {
+        $item = Item::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $user = User::factory()->create();
+
+        [, , $unservedItem] = $this->createUnservedItem(
+            $item,
+            $warehouse,
+            $user,
+        );
+
+        $stock = $this->createStock($item, $warehouse);
+
+        PhysicalInventoryCount::query()->create([
+            'count_number' => 'PIC-' . fake()->unique()->numerify('######'),
+            'warehouse_id' => $warehouse->id,
+            'status' => 'IN_PROGRESS',
+            'count_date' => now(),
+            'created_by' => $user->id,
+        ]);
+
+        try {
+            app(InventoryService::class)->recordUnservedSaleMovement(
+                $unservedItem,
+                '2.0000',
+                $user,
+            );
+
+            $this->fail('Expected active physical inventory count to block fulfillment.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('warehouse', $exception->errors());
+        }
+
+        $this->assertSame('10.0000', $stock->fresh()->quantity);
+        $this->assertDatabaseCount('inventory_transactions', 0);
+    }
+
+    public function test_it_rejects_zero_unserved_fulfillment_quantity(): void
+    {
+        $item = Item::factory()->create();
+        $warehouse = Warehouse::factory()->create();
+        $user = User::factory()->create();
+
+        [, , $unservedItem] = $this->createUnservedItem(
+            $item,
+            $warehouse,
+            $user,
+        );
+
+        $stock = $this->createStock($item, $warehouse);
+
+        try {
+            app(InventoryService::class)->recordUnservedSaleMovement(
+                $unservedItem,
+                '0.0000',
+                $user,
+            );
+
+            $this->fail('Expected zero fulfillment quantity to be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('quantity', $exception->errors());
+        }
+
+        $this->assertSame('10.0000', $stock->fresh()->quantity);
+        $this->assertDatabaseCount('inventory_transactions', 0);
+    }
+
+
+    private function createReservation(
+        Sale $sale,
+        SaleItem $saleItem,
+        Item $item,
+        string $quantity,
+        string $status = InventoryReservation::STATUS_ACTIVE,
+    ): InventoryReservation {
+        return InventoryReservation::query()->create([
+            'sale_id' => $sale->id,
+            'sale_item_id' => $saleItem->id,
+            'item_id' => $item->id,
+            'warehouse_id' => $sale->warehouse_id,
+            'base_uom_id' => $item->selling_uom_id,
+            'quantity' => $quantity,
+            'status' => $status,
+            'reserved_at' => now(),
+        ]);
+    }
+
+    private function createStock(
+        Item $item,
+        Warehouse $warehouse,
+        string $quantity = '10.0000',
+        string $averageCost = '10.0000',
+    ): InventoryStock {
+        return InventoryStock::query()->create([
+            'item_id' => $item->id,
+            'warehouse_id' => $warehouse->id,
+            'quantity' => $quantity,
+            'average_cost' => $averageCost,
+            'inventory_value' => bcmul($quantity, $averageCost, 4),
+        ]);
+    }
+
 }

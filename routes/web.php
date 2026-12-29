@@ -680,6 +680,14 @@ Route::middleware(['auth', 'verified'])
                         ->middleware('can:unserved-items.view')
                         ->name('index');
                 });
+
+            Route::get('/{unservedItem}', [UnservedItemController::class, 'show'])
+                ->middleware('can:unserved-items.view')
+                ->name('show');
+
+            Route::post('/{unservedItem}/fulfill', [UnservedItemController::class, 'fulfill'])
+                ->middleware('can:unserved-items.fulfill')
+                ->name('fulfill');    
             
 
             

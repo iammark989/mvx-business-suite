@@ -6,6 +6,7 @@ use App\Models\UnservedItem;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Models\SaleItem;
+use App\Models\UnservedItemFulfillment;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -161,11 +162,12 @@ class UnservedItemService
             // This records the SALE inventory movement using the
             // warehouse's current average cost. It does not consume
             // the original sale reservation.
-            $this->inventoryService->recordUnservedSaleMovement(
-                unservedItem: $unservedItem,
-                quantity: $normalizedQuantity,
-                actor: $actor,
-            );
+            $inventoryTransaction = $this->inventoryService
+                ->recordUnservedSaleMovement(
+                    unservedItem: $unservedItem,
+                    quantity: $normalizedQuantity,
+                    actor: $actor,
+                );
 
             // Keep the original sale item's fulfilled quantity synchronized.
             // This field uses the selected sales UOM, not the base selling UOM.
@@ -198,7 +200,20 @@ class UnservedItemService
 
             $unservedItem->update($updates);
 
-            return $unservedItem->fresh();
+            UnservedItemFulfillment::query()->create([
+                'unserved_item_id' => $unservedItem->id,
+                'inventory_transaction_id' => $inventoryTransaction->id,
+                'quantity' => $normalizedQuantity,
+                'selected_uom_quantity' => $selectedUomQuantity,
+                'uom_conversion' => $conversionRatio,
+                'fulfilled_by' => $actor->id,
+                'fulfilled_at' => now(),
+            ]);
+
+            return $unservedItem->fresh([
+                'fulfillments.fulfiller',
+                'fulfillments.inventoryTransaction',
+            ]);
         }, 3);
     }
 

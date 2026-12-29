@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\UnservedItem;
 use App\Models\Warehouse;
+use App\Models\User;
+use App\Services\UnservedItemService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -67,7 +70,7 @@ class UnservedItemController extends Controller
                         });
                 });
             })
-            ->when($status !== '', function ($query) use ($status) {
+            ->when($status !== 'all', function ($query) use ($status) {
                 $query->where('status', $status);
             })
             ->when($warehouseId, function ($query) use ($warehouseId) {
@@ -94,5 +97,59 @@ class UnservedItemController extends Controller
 
             'canFulfill' => Gate::allows('unserved-items.fulfill'),
         ]);
+    }
+
+    public function show(UnservedItem $unservedItem): Response
+    {
+        Gate::authorize('unserved-items.view');
+
+        $unservedItem->load([
+            'sale:id,sales_number,sales_date',
+            'item:id,item_number,description',
+            'warehouse:id,code,name',
+            'baseUom:id,code,name',
+            'creator:id,name',
+            'resolver:id,name',
+            'fulfillments' => function ($query) {
+                $query->reorder()
+                    ->orderByDesc('fulfilled_at')
+                    ->orderByDesc('id');
+            },
+            'fulfillments.fulfiller:id,name',
+            'fulfillments.inventoryTransaction:id,transaction_type,reference_number,transaction_date,unit_cost,total_cost,balance_after',
+        ]);
+
+        return Inertia::render('admin/unserved-items/show', [
+            'unservedItem' => $unservedItem,
+            'canFulfill' => Gate::allows('unserved-items.fulfill'),
+        ]);
+    }
+
+    public function fulfill(
+        Request $request,
+        UnservedItem $unservedItem,
+        UnservedItemService $unservedItemService
+    ): RedirectResponse {
+        Gate::authorize('unserved-items.fulfill');
+
+        $validated = $request->validate([
+            'quantity' => ['required', 'string', 'max:16'],
+        ]);
+
+        $actor = $request->user();
+
+        if (! $actor instanceof User) {
+            abort(403);
+        }
+
+        $unservedItemService->fulfill(
+            unservedItemId: $unservedItem->id,
+            quantity: $validated['quantity'],
+            actor: $actor,
+        );
+
+        return redirect()
+            ->route('unserved-items.show', $unservedItem->id)
+            ->with('success', 'Additional fulfillment recorded successfully.');
     }
 }

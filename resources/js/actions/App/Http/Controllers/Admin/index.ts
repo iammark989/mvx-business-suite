@@ -14,6 +14,7 @@ import PurchaseOrderController from './PurchaseOrderController'
 import GoodsReceiptController from './GoodsReceiptController'
 import CustomerController from './CustomerController'
 import SalesController from './SalesController'
+import UnservedItemController from './UnservedItemController'
 const Admin = {
     UserController: Object.assign(UserController, UserController),
 UomController: Object.assign(UomController, UomController),
@@ -31,6 +32,7 @@ PurchaseOrderController: Object.assign(PurchaseOrderController, PurchaseOrderCon
 GoodsReceiptController: Object.assign(GoodsReceiptController, GoodsReceiptController),
 CustomerController: Object.assign(CustomerController, CustomerController),
 SalesController: Object.assign(SalesController, SalesController),
+UnservedItemController: Object.assign(UnservedItemController, UnservedItemController),
 }
 
 export default Admin

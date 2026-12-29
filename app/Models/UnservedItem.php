@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class UnservedItem extends Model
@@ -73,5 +74,12 @@ class UnservedItem extends Model
     public function resolver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'resolved_by');
+    }
+
+    public function fulfillments(): HasMany
+    {
+        return $this->hasMany(UnservedItemFulfillment::class)
+            ->orderBy('fulfilled_at')
+            ->orderBy('id');
     }
 }

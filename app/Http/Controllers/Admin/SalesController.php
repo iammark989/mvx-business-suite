@@ -154,9 +154,10 @@ class SalesController extends Controller
                         ]);
                     }
 
+                    // Number of selling UOM units contained in one purchase UOM.
                     $conversionRatio = bcdiv(
-                        $sellingQty,
                         $purchaseQty,
+                        $sellingQty,
                         4
                     );
                 }

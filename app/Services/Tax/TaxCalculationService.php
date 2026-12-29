@@ -42,6 +42,7 @@ class TaxCalculationService
      * Selling prices are tax-exclusive.
      * All monetary calculations use decimal arithmetic.
      */
+    
     public function calculate(
         TaxConfiguration $configuration,
         string $quantity,
@@ -88,7 +89,7 @@ class TaxCalculationService
             );
         }
 
-        // Calculate gross amount and round to two decimal places.
+        // Calculate the VAT-inclusive gross amount.
         $grossRaw = bcmul($quantity, $unitPrice, 8);
         $grossAmount = $this->roundMoney($grossRaw);
 
@@ -98,28 +99,40 @@ class TaxCalculationService
             );
         }
 
-        // Net amount after discount.
-        $taxableAmount = bcsub(
+        // Deduct discount before extracting VAT.
+        $grossAfterDiscount = bcsub(
             $grossAmount,
             $discountAmount,
             2
         );
 
-        // Tax rate is expressed as a percentage.
-        $taxRaw = bcdiv(
-            bcmul($taxableAmount, $taxRate, 8),
-            '100',
-            8
-        );
+        if (bccomp($taxRate, '0.0000', 4) > 0) {
+            // Extract VAT from the VAT-inclusive amount.
+            //
+            // Taxable amount = Gross after discount x 100 / (100 + VAT rate)
+            $taxableRaw = bcdiv(
+                bcmul($grossAfterDiscount, '100', 8),
+                bcadd('100.0000', $taxRate, 4),
+                8
+            );
 
-        $taxAmount = $this->roundMoney($taxRaw);
+            $taxableAmount = $this->roundMoney($taxableRaw);
 
-        // Final amount payable.
-        $lineTotal = bcadd(
-            $taxableAmount,
-            $taxAmount,
-            2
-        );
+            // Calculate VAT as the difference to ensure
+            // taxable amount + VAT always equals the gross amount.
+            $taxAmount = bcsub(
+                $grossAfterDiscount,
+                $taxableAmount,
+                2
+            );
+        } else {
+            // VAT-EX, ZERO, and NON-VAT.
+            $taxableAmount = $grossAfterDiscount;
+            $taxAmount = '0.00';
+        }
+
+        // Selling price already includes VAT.
+        $lineTotal = $grossAfterDiscount;
 
         return [
             'tax_configuration_id' => $configuration->id,
@@ -130,6 +143,7 @@ class TaxCalculationService
             'line_total' => $lineTotal,
         ];
     }
+
 
     /**
      * Validate and normalize a non-negative decimal value.

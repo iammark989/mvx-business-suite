@@ -25,7 +25,7 @@ class TaxCalculationServiceTest extends TestCase
             'VATABLE' => [
                 'VATABLE', '12.0000',
                 '2.0000', '100.0000', '20.00',
-                '180.00', '21.60', '201.60',
+                '160.71', '19.29', '180.00',
             ],
             'VAT-EX' => [
                 'VAT-EX', '0.0000',
@@ -89,9 +89,9 @@ class TaxCalculationServiceTest extends TestCase
             '5.00'
         );
 
-        $this->assertSame('54.97', $result['taxable_amount']);
-        $this->assertSame('6.60', $result['tax_amount']);
-        $this->assertSame('61.57', $result['line_total']);
+        $this->assertSame('49.08', $result['taxable_amount']);
+        $this->assertSame('5.89', $result['tax_amount']);
+        $this->assertSame('54.97', $result['line_total']);
     }
 
     public function test_it_rounds_tax_amount_to_two_decimal_places(): void
@@ -107,9 +107,9 @@ class TaxCalculationServiceTest extends TestCase
             '0.0500'
         );
 
-        $this->assertSame('0.05', $result['taxable_amount']);
+        $this->assertSame('0.04', $result['taxable_amount']);
         $this->assertSame('0.01', $result['tax_amount']);
-        $this->assertSame('0.06', $result['line_total']);
+        $this->assertSame('0.05', $result['line_total']);
     }
 
     public function test_it_accepts_zero_unit_price(): void
@@ -144,9 +144,9 @@ class TaxCalculationServiceTest extends TestCase
             '0.00'
         );
 
-        $this->assertSame('100.00', $result['taxable_amount']);
-        $this->assertSame('12.00', $result['tax_amount']);
-        $this->assertSame('112.00', $result['line_total']);
+        $this->assertSame('89.29', $result['taxable_amount']);
+        $this->assertSame('10.71', $result['tax_amount']);
+        $this->assertSame('100.00', $result['line_total']);
     }
 
     public function test_it_accepts_discount_equal_to_gross_amount(): void
@@ -186,18 +186,12 @@ class TaxCalculationServiceTest extends TestCase
 
     public function test_it_rejects_negative_quantity(): void
     {
-        $this->assertInvalidCalculation(
-            '-1.0000',
-            '100.0000'
-        );
+        $this->assertInvalidCalculation('-1.0000', '100.0000');
     }
 
     public function test_it_rejects_negative_unit_price(): void
     {
-        $this->assertInvalidCalculation(
-            '1.0000',
-            '-100.0000'
-        );
+        $this->assertInvalidCalculation('1.0000', '-100.0000');
     }
 
     public function test_it_rejects_negative_discount(): void
@@ -220,18 +214,12 @@ class TaxCalculationServiceTest extends TestCase
 
     public function test_it_rejects_quantity_with_more_than_four_decimal_places(): void
     {
-        $this->assertInvalidCalculation(
-            '1.00001',
-            '100.0000'
-        );
+        $this->assertInvalidCalculation('1.00001', '100.0000');
     }
 
     public function test_it_rejects_unit_price_with_more_than_four_decimal_places(): void
     {
-        $this->assertInvalidCalculation(
-            '1.0000',
-            '100.00001'
-        );
+        $this->assertInvalidCalculation('1.0000', '100.00001');
     }
 
     public function test_it_rejects_discount_with_more_than_two_decimal_places(): void
@@ -253,6 +241,16 @@ class TaxCalculationServiceTest extends TestCase
         );
     }
 
+    public function test_it_rejects_tax_rate_greater_than_one_hundred_percent(): void
+    {
+        $this->assertInvalidCalculation(
+            '1.0000',
+            '100.0000',
+            '0.00',
+            '100.0001'
+        );
+    }
+
     private function assertInvalidCalculation(
         string $quantity,
         string $unitPrice,
@@ -264,6 +262,20 @@ class TaxCalculationServiceTest extends TestCase
             'rate' => $rate,
         ]);
 
+        $this->expectInvalidCalculation(
+            $configuration,
+            $quantity,
+            $unitPrice,
+            $discount
+        );
+    }
+
+    private function expectInvalidCalculation(
+        TaxConfiguration $configuration,
+        string $quantity,
+        string $unitPrice,
+        string $discount
+    ): void {
         try {
             $this->taxService->calculate(
                 $configuration,

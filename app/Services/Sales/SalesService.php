@@ -291,14 +291,10 @@ class SalesService
                     ]);
                 }
 
-                /*
-                 * Calculate sale-level totals.
-                 *
-                 * taxable_amount is already net of discount.
-                 * Add discount back to obtain gross subtotal.
-                 */
+                // line_total is the VAT-inclusive amount after discount.
+                // Add the discount back to obtain the original gross amount.
                 $grossAmount = bcadd(
-                    $calculation['taxable_amount'],
+                    $calculation['line_total'],
                     $discountAmount,
                     2
                 );
@@ -945,8 +941,9 @@ class SalesService
         $grandTotal = '0.00';
 
         foreach ($items as $item) {
+            // line_total already includes VAT and is net of discount.
             $grossAmount = bcadd(
-                (string) $item->taxable_amount,
+                (string) $item->line_total,
                 (string) $item->discount_amount,
                 2
             );

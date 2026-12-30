@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Item;
 use App\Models\PriceType;
+use App\Services\Sales\SalesService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use App\Models\Warehouse;
@@ -68,6 +69,67 @@ class SalesController extends Controller
                 'status' => $status,
             ],
         ]);
+    }
+
+
+    public function show(Sale $sale)
+    {
+        Gate::authorize('sales-orders.view');
+
+        $sale->load([
+            'customer:id,customer_code,name',
+            'warehouse:id,name',
+            'creator:id,name',
+            'confirmer:id,name',
+            'items' => function ($query) {
+                $query->with([
+                    'uom:id,code,name',
+                    'voider:id,name',
+                ])->orderBy('id');
+            },
+        ]);
+
+        return Inertia::render('admin/sales/show', [
+            'sale' => $sale,
+        ]);
+    }
+
+
+    public function searchCustomers(Request $request)
+    {
+        Gate::authorize('sales-orders.create');
+
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $search = trim($validated['q'] ?? '');
+
+        if (mb_strlen($search) < 2) {
+            return response()->json([]);
+        }
+
+        $customers = Customer::query()
+            ->where('is_active', true)
+            ->where(function ($query) use ($search) {
+                $query
+                    ->where('customer_code', 'like', "%{$search}%")
+                    ->orWhere('name', 'like', "%{$search}%");
+            })
+            ->with('priceType:id,code,name')
+            ->orderBy('name')
+            ->limit(10)
+            ->get([
+                'id',
+                'customer_code',
+                'name',
+                'price_type_id',
+                'credit_enabled',
+                'credit_limit',
+                'payment_term_id',
+            ]);
+
+        return response()->json($customers);
     }
 
     public function searchItems(Request $request)
@@ -156,8 +218,8 @@ class SalesController extends Controller
 
                     // Number of selling UOM units contained in one purchase UOM.
                     $conversionRatio = bcdiv(
-                        $purchaseQty,
                         $sellingQty,
+                        $purchaseQty,
                         4
                     );
                 }
@@ -197,11 +259,11 @@ class SalesController extends Controller
     {
         Gate::authorize('sales-orders.create');
 
-        $customers = Customer::query()
+        $walkInCustomer = Customer::query()
+            ->where('customer_code', 'CUST000001')
             ->where('is_active', true)
             ->with('priceType:id,code,name')
-            ->orderBy('name')
-            ->get([
+            ->first([
                 'id',
                 'customer_code',
                 'name',
@@ -217,7 +279,7 @@ class SalesController extends Controller
             ->get(['id', 'name']);
 
         return Inertia::render('admin/sales/create', [
-            'customers' => $customers,
+            'walkInCustomer' => $walkInCustomer,
             'warehouses' => $warehouses,
         ]);
     }
@@ -247,5 +309,39 @@ class SalesController extends Controller
             'customer' => $customer,
             'priceType' => $priceType,
         ];
+    }
+
+    public function store(Request $request, SalesService $salesService)
+    {
+        Gate::authorize('sales-orders.create');
+
+        $validated = $request->validate([
+            'customer_id' => ['nullable', 'integer', 'exists:customers,id'],
+            'warehouse_id' => ['required', 'integer', 'exists:warehouses,id'],
+            'sales_date' => ['required', 'date'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.item_id' => ['required', 'integer', 'exists:items,id'],
+            'items.*.uom_id' => ['required', 'integer', 'exists:uoms,id'],
+            'items.*.quantity' => [
+                'required',
+                'regex:/^\d{1,11}(\.\d{1,4})?$/',
+            ],
+            'items.*.discount_amount' => [
+                'nullable',
+                'numeric',
+                'min:0',
+                'decimal:0,2',
+            ],
+        ]);
+
+        $sale = $salesService->createDraftSale(
+            $validated,
+            $request->user()
+        );
+
+        return redirect()->route('sales.show', $sale->id)
+            ->with('success', 'Sales order created successfully.');
     }
 }

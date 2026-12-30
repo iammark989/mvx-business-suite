@@ -58,7 +58,7 @@ class SalesServiceTest extends TestCase
             'uom_id' => $item->selling_uom_id,
             'quantity' => $quantity,
             'uom_conversion' => '1.0000',
-            'unit_price' => '100.0000',
+            'unit_price' => '112.0000',
             'discount_amount' => '0.00',
             'tax_configuration_id' => null,
             'tax_classification' => $item->tax_classification,
@@ -194,21 +194,21 @@ class SalesServiceTest extends TestCase
             'fulfilled_quantity' => '0.0000',
         ]);
 
-        // First item: gross 200, discount 20, tax 21.60.
+        // First item: gross 200, discount 20, VAT-inclusive total 180.
         $firstSaleItem->update([
             'unit_price' => '200.0000',
             'discount_amount' => '20.00',
-            'taxable_amount' => '180.00',
-            'tax_amount' => '21.60',
-            'line_total' => '201.60',
+            'taxable_amount' => '160.71',
+            'tax_amount' => '19.29',
+            'line_total' => '180.00',
         ]);
 
         // Second item: gross 100, discount 0, tax 12.
         $sale->update([
-            'subtotal' => '300.00',
+            'subtotal' => '312.00',
             'discount_amount' => '20.00',
-            'tax_amount' => '33.60',
-            'grand_total' => '313.60',
+            'tax_amount' => '31.29',
+            'grand_total' => '292.00',
         ]);
 
         $this->createStock($item, $warehouse);
@@ -261,7 +261,7 @@ class SalesServiceTest extends TestCase
         // Only the second sales item contributes to the totals.
         $sale->refresh();
 
-        $this->assertSame('100.00', $sale->subtotal);
+        $this->assertSame('112.00', $sale->subtotal);
         $this->assertSame('0.00', $sale->discount_amount);
         $this->assertSame('12.00', $sale->tax_amount);
         $this->assertSame('112.00', $sale->grand_total);

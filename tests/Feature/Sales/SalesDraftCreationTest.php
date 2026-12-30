@@ -154,22 +154,23 @@ class SalesDraftCreationTest extends TestCase
         $this->assertSame('1.0000', $saleItem->uom_conversion);
         $this->assertSame('10.0000', $saleItem->unit_price);
 
-        // Tax calculation:
+        // Tax calculation (VAT-inclusive):
         // Gross: 2 x 10.00 = 20.00
         // Discount: 5.00
-        // Taxable: 15.00
-        // VAT: 1.80
-        // Total: 16.80
+        // VAT-inclusive total: 15.00
+        // Taxable amount: 13.39
+        // VAT: 1.61
+
         $this->assertSame('VAT', $saleItem->tax_classification);
         $this->assertSame('12.0000', $saleItem->tax_rate);
-        $this->assertSame('15.00', $saleItem->taxable_amount);
-        $this->assertSame('1.80', $saleItem->tax_amount);
-        $this->assertSame('16.80', $saleItem->line_total);
+        $this->assertSame('13.39', $saleItem->taxable_amount);
+        $this->assertSame('1.61', $saleItem->tax_amount);
+        $this->assertSame('15.00', $saleItem->line_total);
 
         $this->assertSame('20.00', $sale->subtotal);
         $this->assertSame('5.00', $sale->discount_amount);
-        $this->assertSame('1.80', $sale->tax_amount);
-        $this->assertSame('16.80', $sale->grand_total);
+        $this->assertSame('1.61', $sale->tax_amount);
+        $this->assertSame('15.00', $sale->grand_total);
 
         $this->assertNotNull($saleItem->tax_configuration_id);
 
@@ -225,20 +226,22 @@ class SalesDraftCreationTest extends TestCase
         // Purchase price is 10.00 x 24 = 240.00 per CASE.
         $this->assertSame('240.0000', $saleItem->unit_price);
 
-        // Tax calculation:
+        // Tax calculation (VAT-inclusive):
         // Gross: 2 x 240.00 = 480.00
-        // VAT: 57.60
-        // Total: 537.60
+        // Taxable amount: 428.57
+        // VAT: 51.43
+        // Total: 480.00
+
         $this->assertSame('VAT', $saleItem->tax_classification);
         $this->assertSame('12.0000', $saleItem->tax_rate);
-        $this->assertSame('480.00', $saleItem->taxable_amount);
-        $this->assertSame('57.60', $saleItem->tax_amount);
-        $this->assertSame('537.60', $saleItem->line_total);
+        $this->assertSame('428.57', $saleItem->taxable_amount);
+        $this->assertSame('51.43', $saleItem->tax_amount);
+        $this->assertSame('480.00', $saleItem->line_total);
 
         $this->assertSame('480.00', $sale->subtotal);
         $this->assertSame('0.00', $sale->discount_amount);
-        $this->assertSame('57.60', $sale->tax_amount);
-        $this->assertSame('537.60', $sale->grand_total);
+        $this->assertSame('51.43', $sale->tax_amount);
+        $this->assertSame('480.00', $sale->grand_total);
 
         // Inventory reservation must convert 2 CASE into 48 PIECES.
         $reservation = InventoryReservation::query()

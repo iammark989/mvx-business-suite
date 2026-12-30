@@ -554,8 +554,8 @@ Route::middleware(['auth', 'verified'])
                 Route::get('/{purchaseOrder}', [PurchaseOrderController::class, 'show'])
                     ->middleware('can:purchase-orders.view')
                     ->name('show');
-            });    
-
+            });
+        
             // Goods Receipts Management
             Route::prefix('goods-receipts')
                 ->name('goods-receipts.')
@@ -648,6 +648,9 @@ Route::middleware(['auth', 'verified'])
                     ->middleware('can:sales-orders.view')
                     ->name('index');
 
+                Route::get('/customers/search', [SalesController::class, 'searchCustomers'])
+                    ->name('customers.search');      
+
                 Route::get('/create', [SalesController::class, 'create'])
                     ->middleware('can:sales-orders.create')
                     ->name('create');
@@ -688,7 +691,5 @@ Route::middleware(['auth', 'verified'])
             Route::post('/{unservedItem}/fulfill', [UnservedItemController::class, 'fulfill'])
                 ->middleware('can:unserved-items.fulfill')
                 ->name('fulfill');    
-            
-
             
     });
